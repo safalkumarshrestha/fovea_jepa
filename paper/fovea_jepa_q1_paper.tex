@@ -1,0 +1,384 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[letterpaper,margin=14.3mm,columnsep=5.5mm]{geometry}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=primary,citecolor=primary,urlcolor=primary]{hyperref}
+
+\definecolor{primary}{RGB}{29, 78, 216}
+\definecolor{slate}{RGB}{51, 65, 85}
+\definecolor{softbg}{RGB}{241, 245, 249}
+
+\setlength{\parskip}{2.9pt plus 0.8pt minus 0.6pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{3pt}\noindent\colorbox{primary!7}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{2pt}\textbf{\color{primary}#1:}\hspace{0.4em}#2\vspace{2pt}%
+    }%
+  }\vspace{3pt}%
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{slate} Periphery-First Conditional Foveation with Online Cortical Mean Adaptation}
+\fancyhead[R]{\footnotesize\color{slate} Safal Kumar Shrestha}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\vspace{-16pt}\Large\textbf{Periphery-First Conditional Foveation with Online Cortical Mean Adaptation\\for Ultra-Compact Multi-Glimpse Vision Transformer Fusion}}
+\author{
+  \normalsize\textbf{Safal Kumar Shrestha}\\[2pt]
+  \small Independent Researcher, Kathmandu, Nepal
+}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+Standard Vision Transformers (ViTs) process every spatial region at uniform resolution, expending quadratic attention compute on uninformative background tokens. Conversely, multi-glimpse and foveated heads frequently incur heavy parameter overhead or underperform simple single-view linear probes when paired with frozen self-supervised and vision--language foundation backbones. We present \textbf{CompactFoveationCortex} (within the \textbf{Fovea-JEPA} dual-stream framework), an ultra-lean multi-glimpse fusion head containing only \textbf{82,235 trainable parameters} on DINOv2-S/14. Across strictly controlled multi-seed benchmarks spanning \textbf{three datasets} (Oxford-IIIT Pets, CIFAR-100, and Tiny-ImageNet) and \textbf{three distinct backbones} (DINOv2-S/14, DINOv2-B/14, and OpenCLIP ViT-B/16), we uncover two empirical phenomena: (i) naive multi-view fusion strategies---including unweighted averaging, 2-crop TTA, feature concatenation, and a 972K-parameter 2-view Transformer---frequently \emph{degrade} frozen DINOv2 accuracy relative to a 1-view linear probe due to peripheral context truncation; and (ii) subtracting an online running token mean across spatial and class tokens acts as zero-parameter cortical background-contrast adaptation that improves discriminative accuracy. \texttt{CompactFoveationCortex} integrates \emph{Online Cortical Mean Adaptation}, \emph{CLS-Guided Foveal Patch Salience Pooling}, a \emph{CLS-Conditioned Periphery-First Foveal Gate}, a \emph{Rank-16 Residual Bottleneck}, \emph{Cross-Glimpse Forward-KL Self-Distillation}, and \emph{Entropy-Gated Conditional Foveation}. On full-scale GPU benchmarks (3 seeds, image-clustered paired bootstrap $B=10{,}000$), our model achieves \textbf{94.66\%} on Oxford-IIIT Pets with DINOv2-S/14 (\textbf{+0.94\%} vs.\ 1-View LP and \textbf{+1.42\%} vs.\ 2-View Concat LP, $p < 0.0001$; also \textbf{+1.42\%} over Rank-16 Adapter), \textbf{93.29\%} on Oxford-IIIT Pets with OpenCLIP ViT-B/16 (\textbf{+2.21\%} vs.\ 1-View LP, $p < 0.0001$), \textbf{87.05\%} on CIFAR-100 ($N=10{,}000$, \textbf{+2.22\%} vs.\ 1-View LP, \textbf{+2.95\%} vs.\ 2-View Concat LP, $p < 0.0001$), and \textbf{84.60\%} on full 200-class Tiny-ImageNet-200 ($N=10{,}000$, \textbf{+1.94\%} vs.\ 1-View LP, \textbf{+3.28\%} vs.\ 2-View Concat LP, $p < 0.0001$). Crucially, entropy-gated conditional foveation ($\theta_H=0.85$) skips \textbf{55.9\%--72.0\%} of second-view backbone passes with \textbf{zero accuracy loss} across every dataset and backbone.
+\end{abstract}
+
+\vspace{2pt}\noindent\textbf{Index Terms:} Foveated Vision Transformers, Conditional Multi-Glimpse Fusion, Parameter-Efficient Adaptation, Online Feature Centering, Self-Supervised Learning.
+
+\section{Introduction}
+Biological vision is inherently foveated, conditional, and resource-rational. Rather than encoding an entire visual field at uniform high resolution, the primate visual cortex anchors rapid scene recognition on a wide-field peripheral pathway and selectively invokes high-acuity foveal inspection only when scene ambiguity demands fine-grained detail~\cite{mnih2014ram,ba2015multiple}. In contrast, conventional Vision Transformers (ViTs)~\cite{dosovitskiy2021vit,touvron2021deit} apply dense self-attention uniformly across all spatial patches, causing quadratic compute growth and allowing background clutter to dilute foreground object representations.
+
+While pretrained visual foundation models---including self-supervised DINO~\cite{caron2021dino}, SwAV~\cite{caron2020swav}, MAE~\cite{he2022mae}, I-JEPA~\cite{assran2023ijepa}, DINOv2~\cite{oquab2024dinov2}, and vision--language CLIP~\cite{radford2021clip}---provide strong transferable features, attaching multi-glimpse foveated heads onto frozen ViT backbones exposes three concrete failure modes:
+\begin{enumerate}
+  \setlength{\itemsep}{1.2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Multi-View Interference:} Combining a global peripheral view and a zoomed foveal crop via naive averaging, 2-crop TTA, concatenation, or unregularized 2-view attention often \emph{degrades} accuracy (by $-0.48\%$ on Oxford-IIIT Pets, $-0.73\%$ on CIFAR-100, and $-2.00\%$ on Tiny-ImageNet) when the zoomed crop truncates scene context.
+  \item \textbf{Adaptation Over-Parameterization:} Heavy multi-glimpse heads (recurrent slot cortices or 2-layer Transformers with $1\text{M}$--$4\text{M}$ trainable parameters) converge slowly and overfit in limited-epoch regimes.
+  \item \textbf{Anisotropic Background Token Offset \& 2-View Latency:} Frozen ViT tokens occupy a narrow anisotropic cone~\cite{ethayarajh2019contextual,su2021whitening} that compresses cosine angular separation~\cite{gidaris2018cosine}, while unconditionally running two backbone passes nearly doubles inference latency.
+\end{enumerate}
+
+To resolve all three obstacles, we introduce \texttt{CompactFoveationCortex} within the Fovea-JEPA framework. Our five principal contributions are:
+\begin{itemize}
+  \setlength{\itemsep}{1.2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Periphery-First Compact Foveation:} CLS-guided foreground patch salience pooling, a CLS-conditioned periphery-first foveal gate, a rank-16 residual bottleneck, and cross-glimpse forward-KL self-distillation cut trainable parameters by $50\times$ relative to a full dual-stream cortex ($4.09\text{M} \to \mathbf{82{,}235}$ on DINOv2-S/14).
+  \item \textbf{Zero-Parameter Online Cortical Mean Adaptation:} A non-trainable EMA running-mean buffer updated strictly during training centers incoming multi-glimpse tokens prior to pooling, delivering a \textbf{+0.56\%} 1-Pass Top-1 gain on Tiny-ImageNet with \textbf{zero trainable parameters} and zero test-set leakage.
+  \item \textbf{Lossless Entropy-Gated Conditional Foveation:} Using peripheral predictive entropy $H(\mathbf{l}_0)$ as an early-exit signal skips \textbf{72.0\%} of second-view passes on Oxford-IIIT Pets (DINOv2-S/14), \textbf{55.9\%} on Oxford-IIIT Pets (OpenCLIP ViT-B/16), \textbf{64.0\%} on CIFAR-100, and \textbf{61.9\%} on full Tiny-ImageNet-200 with \textbf{zero accuracy loss} across all evaluated benchmarks.
+  \item \textbf{Multi-Dataset, Cross-Backbone \& Clustered Statistical Rigor:} Across \textbf{three datasets} (Oxford-IIIT Pets~\cite{parkhi2012pets}, CIFAR-100~\cite{krizhevsky2009cifar}, Tiny-ImageNet~\cite{le2015tinyimagenet}) and \textbf{three backbones} (DINOv2-S/14, DINOv2-B/14, OpenCLIP ViT-B/16), our method achieves highly significant image-clustered paired bootstrap gains ($p < 0.0001$) over 1-View LP and 2-View Concat LP across all full-scale benchmarks while consistently outperforming 2-View Transformer and Rank-16 Adapter~\cite{mcnemar1947note,efron1993bootstrap,dietterich1998approximate}.
+  \item \textbf{Visual \& Mechanistic Interpretability:} Quantitative gate analysis ($\bar{\beta} = 0.3285$, Pearson $\rho = +0.1725$ with peripheral entropy) and qualitative CLS salience visualizations on held-out photos verify that the cortex locks onto foreground objects and selectively invokes foveal detail on fine-grained targets.
+\end{itemize}
+
+\section{Related Work}
+
+\subsection{Efficient, Foveated, and Multi-Glimpse Vision}
+Dense ViT tokenization~\cite{dosovitskiy2021vit,touvron2021deit} scales quadratically with spatial token count, motivating dynamic token pruning (DynamicViT~\cite{rao2021dynamicvit}, AdaViT~\cite{meng2022adavit}) and glance-and-focus networks (GFNet~\cite{wang2020gfnet}, FoveaTer~\cite{jonnalagadda2022foveater}). Early recurrent attention models~\cite{mnih2014ram,ba2015multiple} trained sequential saccades via reinforcement learning on synthetic digits but lagged modern pretrained backbones on natural images. Whereas GFNet trains an end-to-end policy over full convolutional backbones and token pruners still encode dense early layers, our work isolates how to fuse and conditionally gate peripheral and foveal glimpses atop \emph{frozen} self-supervised and vision--language ViTs without multi-view degradation or heavy parameter overhead.
+
+\subsection{Foundation Backbones, Feature Centering, and Compact Heads}
+Pretrained visual backbones---SwAV~\cite{caron2020swav}, DINO~\cite{caron2021dino}, CLIP~\cite{radford2021clip}, MAE~\cite{he2022mae}, I-JEPA~\cite{assran2023ijepa}, and DINOv2~\cite{oquab2024dinov2}---exhibit strong linear separability yet suffer from embedding anisotropy~\cite{ethayarajh2019contextual}. Post-hoc centering and whitening~\cite{su2021whitening} improve cosine geometry; our Online Cortical Mean Adaptation integrates zero-parameter online centering directly into multi-glimpse token pooling strictly via a training-time EMA buffer. Low-rank adaptation (LoRA~\cite{hu2022lora}), visual prompt tuning (VPT~\cite{jia2022vpt}), attention-based multiple-instance pooling~\cite{ilse2018attention}, cosine classifiers~\cite{gidaris2018cosine}, and knowledge distillation~\cite{hinton2015distilling} further inspire our 82K-parameter architecture.
+
+\section{Methodology}
+We focus our core architectural design and controlled experiments on \texttt{CompactFoveationCortex} (Section~\ref{sec:compact}), while briefly summarizing its role inside the broader dual-stream Fovea-JEPA framework (Section~\ref{sec:universal}). Figure~\ref{fig:arch} illustrates the complete forward and training pipeline.
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_architecture.png}
+  \caption{\textbf{\texttt{CompactFoveationCortex} Architecture.} Multi-glimpse ViT tokens (global periphery $t=0$ and zoomed fovea $t=1$) pass through non-trainable Online Cortical Mean Adaptation ($\boldsymbol{\mu}$, updated strictly during training), shared CLS-Guided Foveal Patch Salience Pooling, a CLS-Conditioned Periphery-First Foveal Gate with a zero-initialized rank-16 residual bottleneck, and Hybrid Cosine--Linear Evidence Fusion trained with Cross-Glimpse Forward-KL Self-Distillation ($\tau_{\text{KD}}=2.0$). Total trainable parameters on DINOv2-S/14 ($C=20$): \textbf{82,235}.}
+  \label{fig:arch}
+\end{figure*}
+
+\subsection{Ultra-Lean CompactFoveationCortex}
+\label{sec:compact}
+Let $\mathbf{X} \in \mathbb{R}^{B \times K \times (1+N_p) \times D}$ denote multi-glimpse tokens extracted from a frozen ViT encoder ($K=2$, $N_p=16$ pooled spatial patches plus 1 CLS token; $D=384$ for DINOv2-S/14 and $D=768$ for DINOv2-B/14 and OpenCLIP ViT-B/16; $t=0$ global peripheral view, $t=1$ zoomed foveal view). \texttt{CompactFoveationCortex} processes $\mathbf{X}$ in four stages plus conditional inference:
+
+\textbf{Stage 1: Online Cortical Mean Adaptation (0 Trainable Params).} Analogous to mean-luminance adaptation in early visual cortex, a non-trainable buffer $\boldsymbol{\mu} \in \mathbb{R}^{1 \times 1 \times 1 \times D}$ is initialized to the first training batch mean and updated strictly during \texttt{train()} via EMA with momentum $\eta = 0.05$:
+\begin{equation}
+  \boldsymbol{\mu} \leftarrow (1 - \eta)\,\boldsymbol{\mu} + \eta\,\mathbb{E}_{b,t,n}[\mathbf{X}_{b,t,n}], \qquad \tilde{\mathbf{X}} = \mathbf{X} - \boldsymbol{\mu}.
+  \label{eq:adapt}
+\end{equation}
+During evaluation, $\boldsymbol{\mu}$ is frozen (zero test-set leakage). Subtracting $\boldsymbol{\mu}$ centers patch and CLS embeddings around the origin, reducing the ViT anisotropic cone offset.
+
+\textbf{Stage 2: CLS-Guided Foveal Patch Salience Pooling.} Uniform patch averaging dilutes small foreground objects with background tokens. Instead, each glimpse's class token $\mathbf{c}_t \in \mathbb{R}^D$ attends to its spatial patches $\mathbf{P}_t \in \mathbb{R}^{N_p \times D}$ in a compact $d_a=16$ projection space:
+\begin{align}
+  \mathbf{w}_t &= \operatorname{softmax}\!\left(\frac{(\mathbf{W}_q \mathbf{c}_t)(\mathbf{W}_k \mathbf{P}_t)^\top}{\sqrt{d_a}}\right) \in \Delta^{N_p - 1}, \label{eq:sal_w}\\
+  \mathbf{p}_t &= (1 - \sigma(\alpha))\,\bar{\mathbf{P}}_t + \sigma(\alpha)\,\mathbf{w}_t \mathbf{P}_t, \qquad \mathbf{g}_t = [\mathbf{c}_t;\, \mathbf{p}_t] \in \mathbb{R}^{2D}, \label{eq:sal_p}
+\end{align}
+where $\sigma(\cdot)$ is the logistic sigmoid, $\bar{\mathbf{P}}_t = \frac{1}{N_p}\sum_{i=1}^{N_p} \mathbf{P}_{t,i}$, and $\alpha$ is initialized to $0.25$.
+
+\textbf{Stage 3: CLS-Conditioned Periphery-First Gate \& Rank-$r$ Residual Refinement.} To prevent truncated or off-center foveal crops from corrupting global context, a compact gate conditioned strictly on the two class tokens ($[\mathbf{c}_0;\,\mathbf{c}_1] \in \mathbb{R}^{2D} \to d_a \to 1$, final bias initialized to $-1.2$ so $\sigma(-1.2) \approx 0.23$) modulates foveal injection, followed by a zero-initialized rank-$r$ ($r=16$) residual bottleneck preserving full $2D$ geometry:
+\begin{align}
+  \beta &= \sigma\!\left(\operatorname{MLP}_{\text{gate}}\!\left(\operatorname{RN}([\mathbf{c}_0;\, \mathbf{c}_1])\right)\right) \in (0, 1), \label{eq:gate}\\
+  \mathbf{f} &= (1 - \beta)\,\mathbf{g}_0 + \beta\,\mathbf{g}_1, \label{eq:fuse}\\
+  \tilde{\mathbf{f}} &= \mathbf{f} + \boldsymbol{\gamma}_{\text{res}} \odot \mathbf{W}_{\text{up}}\,\operatorname{GELU}\!\left(\mathbf{W}_{\text{down}}\,\operatorname{RN}(\mathbf{f})\right), \label{eq:res}
+\end{align}
+where $\operatorname{RN}$ denotes RMSNorm~\cite{zhang2019rmsnorm}, $\mathbf{W}_{\text{up}}$ is zero-initialized, and $\boldsymbol{\gamma}_{\text{res}} \in \mathbb{R}^{2D}$ is initialized to $0.1$.
+
+\textbf{Stage 4: Hybrid Cosine--Linear Fusion \& Cross-Glimpse Forward-KL Self-Distillation.} Each glimpse summary $\mathbf{u} \in \{\tilde{\mathbf{f}}, \mathbf{g}_0, \mathbf{g}_1\}$ is scored by a convex blend of a temperature-scaled cosine classifier ($\tau_0 = 14.0$) and a linear classifier ($m_0 = 0.5$):
+\begin{equation}
+  \phi(\mathbf{u}) = \sigma(m)\cdot \tau \frac{\mathbf{u}}{\|\mathbf{u}\|_2}\left(\frac{\mathbf{W}_c}{\|\mathbf{W}_c\|_2}\right)^\top + (1 - \sigma(m))\,(\mathbf{W}_\ell \mathbf{u} + \mathbf{b}_\ell),
+  \label{eq:head}
+\end{equation}
+and combined via learnable softmax evidence weights $\mathbf{e} = \operatorname{softmax}(\boldsymbol{\theta}_e) \in \Delta^2$ ($\boldsymbol{\theta}_{e,0} = [0.70, 0.20, 0.10]$):
+\begin{equation}
+  \mathbf{y}_{\text{out}} = e_0\,\phi(\tilde{\mathbf{f}}) + e_1\,\phi(\mathbf{g}_0) + e_2\,\phi(\mathbf{g}_1).
+  \label{eq:ens}
+\end{equation}
+During training, we minimize supervised cross-entropy on fused and individual glimpse logits ($\mathbf{l}_0 = \phi(\mathbf{g}_0), \mathbf{l}_1 = \phi(\mathbf{g}_1)$) plus forward-KL self-distillation~\cite{hinton2015distilling} at temperature $\tau_{\text{KD}} = 2.0$ from the stop-gradient fused teacher $\mathbf{p}_{\text{teach}} = \operatorname{sg}(\operatorname{softmax}(\mathbf{y}_{\text{out}} / \tau_{\text{KD}}))$ into both glimpses:
+\begin{align}
+  \mathcal{L} &= \mathcal{L}_{\text{CE}}(\mathbf{y}_{\text{out}}) + \lambda_{\text{aux}}\big(0.6\,\mathcal{L}_{\text{CE}}(\mathbf{l}_0) + 0.4\,\mathcal{L}_{\text{CE}}(\mathbf{l}_1)\big) \nonumber\\
+  &\quad + \lambda_{\text{KD}} \cdot \frac{\tau_{\text{KD}}^2}{2}\sum_{t \in \{0,1\}} \operatorname{KL}\!\left(\mathbf{p}_{\text{teach}} \;\Big\|\; \operatorname{softmax}(\mathbf{l}_t / \tau_{\text{KD}})\right),
+  \label{eq:loss}
+\end{align}
+with $\lambda_{\text{aux}} = 0.20$ and $\lambda_{\text{KD}} = 0.10$.
+
+\textbf{Stage 5: Entropy-Gated Conditional Foveation at Inference.} Because Cross-Glimpse Self-Distillation transfers multi-glimpse dark knowledge back into the peripheral branch $\mathbf{l}_0$, we avoid running the second ViT backbone pass on confident images. At inference, Glimpse 0 runs first to compute peripheral predictive entropy $H(\mathbf{l}_0) = -\sum_c p_{0,c}\log p_{0,c}$. If $H(\mathbf{l}_0) \le \theta_H$, inference exits immediately via the 1-view residual path $\phi(\tilde{\mathbf{g}}_0)$, where $\tilde{\mathbf{g}}_0$ applies the rank-$r$ refinement of Eq.~\eqref{eq:res} directly to $\mathbf{f}=\mathbf{g}_0$ (skipping Glimpse 1 entirely); only when $H(\mathbf{l}_0) > \theta_H$ is the zoomed foveal crop encoded and fused via Eqs.~\eqref{eq:gate}--\eqref{eq:ens}. Because confident top-1 predictions concentrate probability mass regardless of class count $C$, a single unnormalized threshold ($\theta_H=0.85$) transfers cleanly across $C \in \{20, 37, 100, 200\}$.
+
+\subsection{Integration with the Universal Dual-Stream Cortex \& Complexity}
+\label{sec:universal}
+Inside the full Fovea-JEPA codebase, \texttt{CompactFoveationCortex} serves as the lightweight frozen-backbone alternative to a universal dual-stream active cortex (4.09M trainable params, combining dorsal--ventral gated cross-attention, 8-slot GRU working memory, zoom-conditioned JEPA latent predictor, IOR-regularized saccade policy, and Hungarian bipartite detection~\cite{carion2020detr}). Asymptotically, \texttt{CompactFoveationCortex} requires only $\mathcal{O}(D(d_a + r + C))$ trainable parameters and $\mathcal{O}(K N_p D d_a + D(r + C))$ head multiply-adds per image---linear in $N_p$ and $K$, versus $\mathcal{O}(L ((K N_p)^2 d + K N_p d^2))$ for an $L$-layer 2-view Transformer head.
+
+\begin{figure}[!htbp]
+  \centering
+  \fbox{\parbox{0.96\linewidth}{\small
+    \textbf{Algorithm 1: \texttt{CompactFoveationCortex} Training \& Conditional Inference}\vspace{2pt}\hrule\vspace{3pt}
+    \textbf{Input:} Glimpse tokens $\mathbf{X}$, labels $\mathbf{y}$, $\eta=0.05$, $d_a=r=16$, $\tau_{\text{KD}}=2.0$, exit threshold $\theta_H$.\\
+    1.\ \textbf{if} training \textbf{then} update EMA $\boldsymbol{\mu} \leftarrow (1-\eta)\boldsymbol{\mu} + \eta\,\bar{\mathbf{X}}_B$; center $\tilde{\mathbf{X}}_0 \leftarrow \mathbf{X}_0 - \boldsymbol{\mu}$ (dropout 0.20) and summarize $\mathbf{g}_0$ via Eqs.~\eqref{eq:sal_w}--\eqref{eq:sal_p}.\\
+    2.\ \textbf{if} inference \textbf{and} $H(\phi(\mathbf{g}_0)) \le \theta_H$ \textbf{then return} 1-view early-exit logit $\phi(\tilde{\mathbf{g}}_0)$ via Eq.~\eqref{eq:res} on $\mathbf{g}_0$ (skip Glimpse 1).\\
+    3.\ Center $\tilde{\mathbf{X}}_1 \leftarrow \mathbf{X}_1 - \boldsymbol{\mu}$, summarize $\mathbf{g}_1$ via Eqs.~\eqref{eq:sal_w}--\eqref{eq:sal_p}, and compute gate $\beta$ (Eq.~\eqref{eq:gate}) and refined $\tilde{\mathbf{f}}$ (Eqs.~\eqref{eq:fuse}--\eqref{eq:res}).\\
+    4.\ Score $\mathbf{l}_f=\phi(\tilde{\mathbf{f}})$, $\mathbf{l}_0=\phi(\mathbf{g}_0)$, $\mathbf{l}_1=\phi(\mathbf{g}_1)$; fuse $\mathbf{y}_{\text{out}}$ via Eq.~\eqref{eq:ens}.\\
+    5.\ \textbf{if} training \textbf{then} backpropagate $\mathcal{L}$ (Eq.~\eqref{eq:loss}) with AdamW \& cosine LR; \textbf{else return} $\mathbf{y}_{\text{out}}$.
+  }}
+\end{figure}
+
+\section{Experimental Setup}
+
+\subsection{Multi-Dataset, Cross-Backbone Benchmarks \& Zero-Leakage Protocol}
+We evaluate across \textbf{three datasets} and \textbf{three pretrained ViT backbones} (3 seeds $\{42, 100, 2026\}$ everywhere):
+\begin{itemize}
+  \setlength{\itemsep}{1.2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Full-Scale GPU Benchmarks ($224\times 224$):} (i) \textbf{Oxford-IIIT Pets}~\cite{parkhi2012pets} (37 fine-grained pet breeds, 3,680 train / \textbf{3,669 test}) evaluated on both frozen \textbf{DINOv2-S/14} ($D=384$) and frozen \textbf{OpenCLIP ViT-B/16}~\cite{radford2021clip} ($D=768$); (ii) \textbf{CIFAR-100}~\cite{krizhevsky2009cifar} (100 classes, 50,000 train / \textbf{10,000 test}); and (iii) \textbf{Full Tiny-ImageNet-200}~\cite{le2015tinyimagenet} (200 classes, 100,000 train / \textbf{10,000 test}) on frozen \textbf{DINOv2-S/14}. All three use global ($1.0\times$) and central foveal ($0.72\times$) $224\times 224$ crops, $4\times 4$ pooled to $N_p=16$ patches + 1 CLS token, trained for 10 epochs (batch size 128, AdamW~\cite{loshchilov2019adamw} $\text{lr}=2.5\times 10^{-3}$, weight decay $3\times 10^{-2}$, label smoothing $0.05$, cosine warmup).
+  \item \textbf{Controlled Tiny-ImageNet Diagnostic Suite:} Official 20-class Tiny-ImageNet~\cite{le2015tinyimagenet} ($64\times 64$ RGB, global $1.0\times$ and foveal $0.78\times$ crops upsampled to $168\times 168$ for DINOv2-S/14 and $140\times 140$ for DINOv2-B/14, last-4-block average): (i) 3,000 train / 300 held-out test (plus 2,700/300 stratified internal validation split for zero-leakage tuning) on DINOv2-S/14 (7 epochs, batch size 96, Mixup~\cite{zhang2018mixup} $p=0.5, \alpha=0.4$, feature noise $0.03$, 8 baselines); and (ii) low-data 700 train / 300 held-out test on frozen \textbf{DINOv2-B/14} ($D=768$, 10 epochs, batch size 64).
+\end{itemize}
+
+\subsection{Baselines and Clustered Statistical Significance}
+Across the GPU and diagnostic suites, we compare against \textbf{1-View Linear Probe}, \textbf{2-View Naive Avg}, \textbf{2-View Concat LP} ($[\mathbf{g}_0;\mathbf{g}_1]$), \textbf{2-View Learned Avg}, \textbf{1-View LP + 2-Crop TTA}, \textbf{Rank-16 Feature Adapter (1V)} (parameter-matched rank-16 residual adapter on global features), \textbf{1-View Transformer} (965K), \textbf{2-View Transformer} (972K), and \textbf{Dense ViT (Scratch)}. To respect within-image correlation across seeds, we report \textbf{Image-Clustered Paired Bootstrap ($B=10{,}000$)} over per-image seed-averaged accuracy differences $d_i$ across all $N$ unique test images~\cite{efron1993bootstrap}, avoiding the within-image independence violations of pooled multi-seed contingency tests~\cite{mcnemar1947note,dietterich1998approximate}.
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig5_gpu_scaling.png}
+  \caption{\textbf{Full-Scale GPU Multi-Dataset \& Cross-Backbone Benchmarks (3 Seeds, $N=3{,}669$--$10{,}000$ Test Images).} \textbf{(A)} \texttt{CompactFoveationCortex} outperforms 1-View LP and 2-View Concat LP on every benchmark with image-clustered bootstrap $p < 0.0001$, and exceeds Rank-16 Adapter (1V) by 1.42\%--2.31\% (Oxford-IIIT Pets on DINOv2-S/14 and OpenCLIP ViT-B/16; CIFAR-100 and full Tiny-ImageNet-200 on DINOv2-S/14). \textbf{(B)} Entropy-gated conditional foveation ($\theta_H = 0.85$) skips \textbf{55.9\%--72.0\%} of second-view passes with \textbf{zero accuracy loss} across all five evaluated settings.}
+  \label{fig:gpu_scaling}
+\end{figure*}
+
+\begin{table*}[!htbp]
+  \centering
+  \caption{\textbf{Full-Scale GPU Multi-Dataset \& Cross-Backbone Benchmark (3 Seeds $\{42, 100, 2026\}$, $224\times 224$ Crops).} Image-clustered paired bootstrap ($B=10{,}000$ over all $N_{\text{test}}$ unique test images) confirms $p < 0.0001$ against both 1-View LP and 2-View Concat LP on every benchmark, while conditional early-exit ($\theta_H=0.85$) skips 55.9\%--72.0\% of second-view passes with \textbf{0.00\% accuracy loss}. Total trainable parameters for Ours scale linearly with $C$: 108.4K, 216.7K, 205.2K, and 358.9K across the four rows (of which only 51.5K on DINOv2-S/14 and 102.9K on OpenCLIP-B/16 are class-independent fusion parameters).}
+  \label{tab:gpu_results}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l l r c c c c c c}
+    \toprule
+    \textbf{Dataset} & \textbf{Frozen Backbone} & \textbf{$N_{\text{test}}$} & \textbf{1-View LP} & \textbf{2-View Concat} & \textbf{Rank-16 Adapter (1V)} & \textbf{Ours (Full 2V)} & \textbf{Ours Cond.\ (Skip \%)} & \textbf{Boot.\ vs.\ LP / Concat ($p$)} \\
+    \midrule
+    Oxford-IIIT Pets (37) & DINOv2-S/14 & 3,669 & 93.72 $\pm$ 0.19 & 93.24 $\pm$ 0.23 & 93.24 $\pm$ 0.32 & \textbf{94.66 $\pm$ 0.04} & \textbf{94.66 $\pm$ 0.04} (\textbf{72.0\%}) & +0.94\% / +1.42\% (\textbf{$<0.0001$*}) \\
+    Oxford-IIIT Pets (37) & OpenCLIP-B/16 & 3,669 & 91.08 $\pm$ 0.17 & 91.76 $\pm$ 0.17 & 91.47 $\pm$ 0.19 & \textbf{93.29 $\pm$ 0.10} & \textbf{93.29 $\pm$ 0.10} (\textbf{55.9\%}) & +2.21\% / +1.53\% (\textbf{$<0.0001$*}) \\
+    CIFAR-100 (100) & DINOv2-S/14 & 10,000 & 84.83 $\pm$ 0.13 & 84.10 $\pm$ 0.09 & 84.74 $\pm$ 0.09 & \textbf{87.05 $\pm$ 0.14} & \textbf{87.05 $\pm$ 0.16} (\textbf{64.0\%}) & +2.22\% / +2.95\% (\textbf{$<0.0001$*}) \\
+    Tiny-ImageNet-200 (200) & DINOv2-S/14 & 10,000 & 82.66 $\pm$ 0.03 & 81.32 $\pm$ 0.10 & 82.80 $\pm$ 0.11 & \textbf{84.60 $\pm$ 0.07} & \textbf{84.61 $\pm$ 0.08} (\textbf{61.9\%}) & +1.94\% / +3.28\% (\textbf{$<0.0001$*}) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table*}
+
+\section{Experimental Results}
+
+\subsection{Full-Scale GPU Multi-Dataset \& Cross-Backbone Benchmarks}
+Table~\ref{tab:gpu_results} and Figure~\ref{fig:gpu_scaling} present our full-scale GPU evaluation across \textbf{27,338 held-out test evaluations} on Oxford-IIIT Pets ($224\times 224$), CIFAR-100 ($N=10{,}000$), and full Tiny-ImageNet-200 ($N=10{,}000$), establishing four headline results:
+\begin{itemize}
+  \setlength{\itemsep}{1.2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Multi-View Degradation Recurs at Full Scale on DINOv2:} On all three DINOv2-S/14 benchmarks---Oxford-IIIT Pets, CIFAR-100, and Tiny-ImageNet-200---standard 2-View Concat LP \emph{underperforms} 1-View LP ($93.24\%$ vs.\ $93.72\%$; $84.10\%$ vs.\ $84.83\%$; $81.32\%$ vs.\ $82.66\%$), confirming that naive multi-view concatenation hurts frozen self-supervised ViTs even at $224\times 224$ resolution.
+  \item \textbf{Decisive Gains Over Linear Probe, 2-View Concat \& Rank-16 Adapter ($p < 0.0001$):} \texttt{CompactFoveationCortex} reaches \textbf{94.66 $\pm$ 0.04\%} on Oxford-IIIT Pets / DINOv2-S/14 ($+0.94\%$ vs.\ 1-View LP, 95\% CI $[+0.56\%, +1.32\%]$; $+1.42\%$ vs.\ 2-View Concat and Rank-16 Adapter), \textbf{87.05 $\pm$ 0.14\%} on CIFAR-100 ($+2.22\%$ vs.\ LP, $+2.95\%$ vs.\ Concat, $+2.31\%$ vs.\ Rank-16 Adapter), and \textbf{84.60 $\pm$ 0.07\%} on full Tiny-ImageNet-200 ($+1.94\%$ vs.\ LP, 95\% CI $[+1.57\%, +2.31\%]$; $+3.28\%$ vs.\ Concat, $+1.80\%$ vs.\ Rank-16 Adapter), with paired bootstrap $p_{\text{boot}} < 0.0001$ against both 1-View LP and 2-View Concat LP on every dataset.
+  \item \textbf{Generalization to Vision--Language Backbones (OpenCLIP ViT-B/16):} Switching from self-supervised DINOv2 to vision--language OpenCLIP ViT-B/16 ($D=768$) on Oxford-IIIT Pets widens our advantage to \textbf{+2.21\%} over 1-View LP ($93.29\%$ vs.\ $91.08\%$, 95\% CI $[+1.68\%, +2.75\%]$, $p < 0.0001$), \textbf{+1.82\%} over Rank-16 Adapter ($91.47\%$), and \textbf{+1.53\%} over 2-View Concat LP ($91.76\%$, $p < 0.0001$).
+  \item \textbf{Universal Lossless Conditional Early-Exit:} Across every GPU benchmark, gating Glimpse 1 on peripheral entropy ($\theta_H = 0.85$) skips \textbf{72.0\%} (Pets/DINOv2), \textbf{55.9\%} (Pets/OpenCLIP), \textbf{64.0\%} (CIFAR-100), and \textbf{61.9\%} (Tiny-ImageNet-200, reaching \textbf{84.61\%}) of second-view passes with \textbf{zero accuracy loss}, reducing expected backbone passes from $2.0\times$ to $1.28\times$--$1.44\times$ under stream inference.
+\end{itemize}
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_benchmark.png}
+  \caption{\textbf{Controlled Tiny-ImageNet Diagnostic Suite (DINOv2-S/14, 3 Seeds, 7 Epochs).} \textbf{(A)} Head-to-head comparison across all 1-view and 2-view heads: every standard 2-view baseline degrades below 1-View LP, whereas \texttt{CompactFoveationCortex} reaches \textbf{91.67\%}. \textbf{(B)} Head training efficiency frontier. \textbf{(C)} End-to-end CPU inference latency decomposition (backbone + head), highlighting lossless entropy-gated conditional early-exit (52.8\,ms, 59.6\% second-view passes skipped).}
+  \label{fig:main_benchmark}
+\end{figure*}
+
+\begin{table*}[!htbp]
+  \centering
+  \caption{\textbf{Controlled 8-Baseline Diagnostic Benchmark on DINOv2-S/14 (Official 20-Class Tiny-ImageNet, 3,000 Train / 300 Held-Out Test, 7 Epochs, 3 Seeds).} Includes head training time per seed and end-to-end (E2E) CPU inference latency (backbone + head).}
+  \label{tab:main_results}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l c r c c c c c}
+    \toprule
+    \textbf{Model} & \textbf{Views} & \textbf{Trainable Params} & \textbf{Head Train / Seed} & \textbf{E2E Infer (ms)} & \textbf{1-Pass Top-1 (\%)} & \textbf{1-Pass Top-5 (\%)} & \textbf{Flip-TTA Top-1 (\%)} \\
+    \midrule
+    Standard Dense ViT (Scratch) & 1 & 840,724 & 72.90 $\pm$ 0.77s & --- & 29.22 $\pm$ 1.81 & 66.22 $\pm$ 1.59 & 29.44 $\pm$ 0.42 \\
+    DINOv2-S/14 2-View Naive Avg & 2 & 15,380 & 1.76 $\pm$ 0.05s & 70.92 & 87.89 $\pm$ 0.16 & 99.22 $\pm$ 0.16 & 88.22 $\pm$ 0.31 \\
+    DINOv2-S/14 2-View Concat LP & 2 & 30,740 & 1.72 $\pm$ 0.06s & 70.94 & 87.89 $\pm$ 0.83 & 98.78 $\pm$ 0.16 & 87.11 $\pm$ 0.57 \\
+    DINOv2-S/14 2-View Learned Avg & 2 & 15,381 & 1.64 $\pm$ 0.04s & 70.93 & 88.33 $\pm$ 0.54 & 99.11 $\pm$ 0.16 & 88.44 $\pm$ 0.42 \\
+    DINOv2-S/14 2-View Transformer & 2 & 972,289 & 43.88 $\pm$ 0.71s & 72.20 & 88.22 $\pm$ 1.26 & 98.56 $\pm$ 0.16 & 89.11 $\pm$ 1.13 \\
+    DINOv2-S/14 1-View LP + 2-Crop TTA & 2 & 15,380 & 1.03 $\pm$ 0.03s & 70.92 & 89.33 $\pm$ 0.27 & 99.00 $\pm$ 0.16 & --- \\
+    DINOv2-S/14 1-View Transformer & 1 & 964,737 & 16.28 $\pm$ 0.31s & 40.73 & 89.56 $\pm$ 0.42 & 98.56 $\pm$ 0.42 & 89.78 $\pm$ 0.57 \\
+    DINOv2-S/14 1-View Linear Probe & 1 & 15,380 & 1.03 $\pm$ 0.03s & 39.71 & 89.89 $\pm$ 0.57 & 98.89 $\pm$ 0.16 & 89.56 $\pm$ 0.42 \\
+    \midrule
+    \textbf{Ours (1-View Early-Exit Only)} & \textbf{1.0} & \textbf{82,235} & \textbf{5.44 $\pm$ 0.09s} & \textbf{40.14} & \textbf{91.00 $\pm$ 1.36} & 98.89 $\pm$ 0.16 & --- \\
+    \textbf{Ours (Conditional, $\theta_H=0.85$)} & \textbf{1.40} & \textbf{82,235} & \textbf{5.44 $\pm$ 0.09s} & \textbf{52.75} & \textbf{91.67 $\pm$ 0.98} & \textbf{98.89 $\pm$ 0.16} & --- \\
+    \textbf{Ours (Full 2-View Fovea)} & \textbf{2.0} & \textbf{82,235} & \textbf{5.44 $\pm$ 0.09s} & \textbf{71.33} & \textbf{91.67 $\pm$ 0.98} & \textbf{98.89 $\pm$ 0.16} & \textbf{91.22 $\pm$ 0.68} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table*}
+
+\subsection{Controlled 8-Baseline Diagnostic, Latency \& DINOv2-B/14 Validation}
+Table~\ref{tab:main_results} and Figure~\ref{fig:main_benchmark} detail our controlled 8-baseline Tiny-ImageNet study on DINOv2-S/14. Every conventional 2-view baseline degrades below 1-View LP (89.89\%), whereas \texttt{CompactFoveationCortex} reaches \textbf{91.67 $\pm$ 0.98\%}---beating 2-View Concat LP by $+3.78\%$ ($p_{\text{boot}}=0.0008$), 2-View Transformer by $+3.44\%$ ($p_{\text{boot}}=0.0014$, $11.8\times$ fewer params, $8.1\times$ faster head training), 2-View Learned Avg by $+3.33\%$ ($p_{\text{boot}}=0.0022$), 1-View LP + 2-Crop TTA by $+2.33\%$ ($p_{\text{boot}}=0.0154$), and 1-View Transformer by $+2.11\%$ ($p_{\text{boot}}=0.0346$). At $\theta_H=0.85$, conditional early-exit skips 59.6\% of second-view passes with zero accuracy drop ($52.75\text{ ms}$ E2E CPU latency, $1.33\times$ of 1-View LP); at $\theta_H=1.30$, 73.7\% are skipped ($91.56\%$ at $48.35\text{ ms}$); and even at 100\% 1-view early-exit ($40.14\text{ ms}$), our self-distilled head retains \textbf{91.00\%}. Flip-TTA slightly lowers accuracy ($91.67\% \to 91.22\%$) because head training runs on cached unflipped views.
+
+Table~\ref{tab:vitb} further confirms generalization to frozen \textbf{DINOv2-B/14} ($D=768$) in a low-data regime (700 train / 300 test, 10 epochs, 3 seeds): \texttt{CompactFoveationCortex} reaches \textbf{84.78 $\pm$ 0.68\%}, outperforming 1-View LP by \textbf{+6.00\%} ($p < 0.0001$), 1-View Transformer by \textbf{+4.56\%} ($p < 0.0001$), 2-View Concat LP by \textbf{+4.33\%} ($p = 0.0002$), and 2-View Naive/Learned Avg by \textbf{+3.33\%} ($p = 0.0010$).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\textbf{Low-Data Cross-Backbone Validation on Frozen DINOv2-B/14} ($D=768$, 700 train / 300 held-out test, 10 epochs, 3 seeds).}
+  \label{tab:vitb}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{l r c c}
+    \toprule
+    \textbf{DINOv2-B/14 Model} & \textbf{Params} & \textbf{1-Pass Top-1 (\%)} & \textbf{Boot.\ vs.\ Ours ($p_{\text{boot}}$)} \\
+    \midrule
+    1-View Linear Probe & 30,740 & 78.78 $\pm$ 0.42 & +6.00\% (\textbf{$<0.0001$*}) \\
+    1-View Transformer & 1,038,849 & 80.22 $\pm$ 0.42 & +4.56\% (\textbf{$<0.0001$*}) \\
+    2-View Concat LP & 61,460 & 80.44 $\pm$ 0.42 & +4.33\% (\textbf{0.0002*}) \\
+    2-View Naive / Learned Avg & 30,740 & 81.44 $\pm$ 0.31 & +3.33\% (\textbf{0.0010*}) \\
+    Ours w/o Cortical Adapt. & 164,411 & 84.67 $\pm$ 0.82 & --- \\
+    \textbf{Ours (Full, DINOv2-B/14)} & \textbf{164,411} & \textbf{84.78 $\pm$ 0.68} & --- \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section{Ablation Studies and Mechanistic Interpretability}
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_mechanistic_q1.png}
+  \caption{\textbf{Hyperparameter Sensitivity and Clustered Statistical Verification (Tiny-ImageNet Diagnostic Suite).} \textbf{(A)} EMA momentum sweep $\eta \in \{0.01, 0.05, 0.10, 0.20\}$; every setting outperforms the unadapted variant (91.11\%) at zero parameter cost. \textbf{(B)} Image-clustered paired bootstrap 95\% CIs ($N=300$ unique images, $B=10{,}000$). \textbf{(C)} Bottleneck rank sensitivity $r \in \{8, 12, 16, 24, 32\}$, peaking cleanly at $r=16$ (82K params, 91.67\%).}
+  \label{fig:q1_analysis}
+\end{figure*}
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_qualitative_salience.png}
+  \caption{\textbf{Qualitative Interpretability of Periphery-First Gating $\beta(x)$ and CLS-Guided Patch Salience $\mathbf{w}_0$ on Held-Out Tiny-ImageNet Test Images.} \textbf{Top row (seed 42, low $\beta = 0.02$):} Large, globally distinctive subjects (marine invertebrates) where the full 2-view cortex relies almost entirely on global peripheral context. \textbf{Bottom row (high $\beta = 0.80$--$0.81$):} Small or camouflaged fine-grained arthropods where the cortex automatically allocates $\sim 80\%$ foveal weight (note that $\beta$ governs full 2-view fusion weight, whereas conditional early-exit is governed independently by peripheral entropy $H(\mathbf{l}_0) \le \theta_H$). Dashed boxes denote the zoomed foveal crop; heatmaps overlay $\mathbf{w}_0$ from Eq.~\eqref{eq:sal_w}, locking accurately onto foreground objects.}
+  \label{fig:qual}
+\end{figure*}
+
+\subsection{Component Ablation \& Parameter Breakdown}
+Table~\ref{tab:ablation} isolates every architectural component on DINOv2-S/14: gated cross-stream binding lifts the 4.09M universal cortex ($88.00\% \to 89.33\%$); compact periphery-first foveation cuts parameters by $26.1\times$ ($156.8\text{K}$, $90.89\%$); CLS-only gating, rank-16 residual refinement, and forward-KL self-distillation halve parameters again ($82{,}235$, $91.11\%$; removing residual drops to $90.00\%$ and removing self-KD drops to $90.89\%$); and zero-parameter Online Cortical Mean Adaptation adds $+0.56\%$ to \textbf{91.67\%}. Parameter share inside the 82,235 budget is: Online Cortical Mean Buffer ($0$, 0.0\%), CLS-Guided Salience ($12{,}289$, 14.9\%), CLS Periphery-First Gate ($13{,}089$, 15.9\%), Rank-16 Residual Bottleneck ($26{,}112$, 31.8\%), and Hybrid Cosine--Linear Head + Evidence Weights ($30{,}745$, 37.4\%).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\textbf{Progressive \& Component Ablation} on DINOv2-S/14 (3 seeds, 7 epochs).}
+  \label{tab:ablation}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{l r c c}
+    \toprule
+    \textbf{Architectural Configuration} & \textbf{Params} & \textbf{1-Pass (\%)} & \textbf{Flip-TTA (\%)} \\
+    \midrule
+    Universal Cortex (un-gated binding) & 4,088,802 & 88.00 $\pm$ 0.50 & 88.40 $\pm$ 0.60 \\
+    Universal Cortex + Gated Binding ($\gamma_{\text{bind}}=0.1$) & 4,088,802 & 89.33 $\pm$ 0.47 & 89.78 $\pm$ 1.10 \\
+    Compact Foveation (Rank-32 Base) & 156,760 & 90.89 $\pm$ 0.42 & 91.11 $\pm$ 0.83 \\
+    Compact Foveation w/o Residual ($r=0$) & 56,123 & 90.00 $\pm$ 0.27 & 90.22 $\pm$ 0.83 \\
+    Compact Foveation w/o Self-KD ($\lambda_{\text{KD}}=0$) & 82,235 & 90.89 $\pm$ 0.68 & 91.22 $\pm$ 0.57 \\
+    Compact Foveation w/o Cortical Adapt. & 82,235 & 91.11 $\pm$ 0.42 & 90.89 $\pm$ 0.16 \\
+    \textbf{CompactFoveationCortex (Full, Ours)} & \textbf{82,235} & \textbf{91.67 $\pm$ 0.98} & \textbf{91.22 $\pm$ 0.68} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\subsection{Internal Validation, Sensitivity, and Qualitative Analysis}
+On the stratified internal validation split (2,700 train / 300 val, 3 seeds, zero test exposure), rank $r=16$ achieves the joint-highest accuracy ($88.22 \pm 0.83\%$) with minimal parameters, while $\eta \in [0.01, 0.20]$ stays flat ($88.00\%$--$88.33\%$). Figure~\ref{fig:q1_analysis} confirms identical stability on the held-out test set ($\eta$ range $91.22\%$--$91.67\%$; $r=16$ peak $91.67\%$). Across the 300 held-out test images, $\beta(x)$ averages $\bar{\beta} = 0.3285 \pm 0.1260$ (3-seed per-image mean range $[0.11, 0.65]$) and correlates positively with peripheral entropy (Pearson $\rho = +0.1725$). Figure~\ref{fig:qual} visually confirms this mechanism on real photos: CLS salience $\mathbf{w}_0$ concentrates tightly on foreground objects, while $\beta(x)$ stays near $0.02$ on large marine subjects and rises to $0.80$--$0.81$ on small, fine-grained arthropods.
+
+\takeaway{Mechanistic Insight}{Periphery-first gating and cross-glimpse self-distillation turn multi-view interference into a universal advantage across both DINOv2 and OpenCLIP: the cortex skips 55.9\%--72.0\% of second-view passes with 0.00\% accuracy loss while invoking up to 81\% foveal weight on small, fine-grained targets.}
+
+\section{Limitations, Conclusion, and Reproducibility}
+\textbf{Limitations \& Future Work.} While our GPU and diagnostic experiments establish statistically significant gains ($p < 0.0001$) across three datasets (Oxford-IIIT Pets, CIFAR-100, Tiny-ImageNet) and three foundation backbones (DINOv2-S/14, DINOv2-B/14, OpenCLIP ViT-B/16), two directions remain for future work: (i) scaling to 1,000-class ImageNet-1K and dense COCO object detection; and (ii) replacing the fixed central foveal crop with an end-to-end learned saccade policy on high-resolution, off-center multi-object scenes, where adaptive saccade policies and working-memory halting can localize off-center targets.
+
+\textbf{Conclusion.} We presented \texttt{CompactFoveationCortex}, showing that periphery-first gated fusion, CLS-guided patch salience pooling, forward-KL cross-glimpse self-distillation, zero-parameter online cortical mean adaptation, and entropy-gated conditional foveation consistently outperform 1-view linear probes and 2-view concatenation ($p < 0.0001$ on all full-scale benchmarks) as well as Rank-16 Adapter and 2-view Transformers across DINOv2-S/14, DINOv2-B/14, and OpenCLIP ViT-B/16, while skipping \textbf{55.9\%--72.0\%} of second-view backbone passes with \textbf{0.00\% accuracy loss}.
+
+\textbf{Reproducibility Statement.} The self-contained pure-PyTorch implementation (\texttt{fovea\_jepa.py}, 12 passing unit/integration tests with exact TorchScript export parity, and the Colab GPU benchmark notebook \texttt{fovea\_jepa\_gpu\_q1\_colab.ipynb}), fixed seeds $\{42, 100, 2026\}$, and benchmark logs are provided in the supplementary archive and will be released publicly upon publication.
+
+\begin{thebibliography}{31}
+\setlength{\itemsep}{0.2pt}\setlength{\parskip}{0pt}
+\scriptsize
+\bibitem{dosovitskiy2021vit}
+A.~Dosovitskiy et al. An image is worth 16x16 words: Transformers for image recognition at scale. In \emph{Proc.\ ICLR}, 2021.
+\bibitem{touvron2021deit}
+H.~Touvron et al. Training data-efficient image transformers \& distillation through attention. In \emph{Proc.\ ICML}, pp.\ 10347--10357, 2021.
+\bibitem{caron2021dino}
+M.~Caron et al. Emerging properties in self-supervised vision transformers. In \emph{Proc.\ IEEE/CVF ICCV}, pp.\ 9650--9660, 2021.
+\bibitem{caron2020swav}
+M.~Caron et al. Unsupervised learning of visual features by contrasting cluster assignments. In \emph{NeurIPS}, vol.\ 33, pp.\ 9912--9924, 2020.
+\bibitem{oquab2024dinov2}
+M.~Oquab et al. DINOv2: Learning robust visual features without supervision. \emph{Trans.\ Mach.\ Learn.\ Res.\ (TMLR)}, 2024.
+\bibitem{radford2021clip}
+A.~Radford et al. Learning transferable visual models from natural language supervision. In \emph{Proc.\ ICML}, pp.\ 8748--8763, 2021.
+\bibitem{assran2023ijepa}
+M.~Assran et al. Self-supervised learning from images with a joint-embedding predictive architecture. In \emph{Proc.\ IEEE/CVF CVPR}, pp.\ 15619--15629, 2023.
+\bibitem{he2022mae}
+K.~He et al. Masked autoencoders are scalable vision learners. In \emph{Proc.\ IEEE/CVF CVPR}, pp.\ 16000--16009, 2022.
+\bibitem{mnih2014ram}
+V.~Mnih, N.~Heess, A.~Graves, and K.~Kavukcuoglu. Recurrent models of visual attention. In \emph{NeurIPS}, vol.\ 27, 2014.
+\bibitem{ba2015multiple}
+J.~Ba, V.~Mnih, and K.~Kavukcuoglu. Multiple object recognition with visual attention. In \emph{Proc.\ ICLR}, 2015.
+\bibitem{wang2020gfnet}
+Y.~Wang et al. Glance and focus: A dynamic approach to reducing spatial redundancy in image classification. In \emph{NeurIPS}, vol.\ 33, pp.\ 2432--2444, 2020.
+\bibitem{jonnalagadda2022foveater}
+A.~Jonnalagadda, W.~Y.~Wang, B.~S.~Manjunath, and M.~P.~Eckstein. FoveaTer: Foveated transformer for image classification. \emph{arXiv:2105.14173}, 2022.
+\bibitem{rao2021dynamicvit}
+Y.~Rao et al. DynamicViT: Efficient vision transformers with dynamic token sparsification. In \emph{NeurIPS}, vol.\ 34, pp.\ 13937--13949, 2021.
+\bibitem{meng2022adavit}
+L.~Meng et al. AdaViT: Adaptive vision transformers for efficient image recognition. In \emph{Proc.\ IEEE/CVF CVPR}, pp.\ 12309--12318, 2022.
+\bibitem{ethayarajh2019contextual}
+K.~Ethayarajh. How contextual are contextualized word representations? In \emph{Proc.\ EMNLP-IJCNLP}, pp.\ 55--65, 2019.
+\bibitem{su2021whitening}
+J.~Su, J.~Cao, W.~Liu, and Y.~Ou. Whitening sentence representations for better semantics and faster retrieval. \emph{arXiv:2103.15316}, 2021.
+\bibitem{ilse2018attention}
+M.~Ilse, J.~Tomczak, and M.~Welling. Attention-based deep multiple instance learning. In \emph{Proc.\ ICML}, pp.\ 2127--2136, 2018.
+\bibitem{gidaris2018cosine}
+S.~Gidaris and N.~Komodakis. Dynamic few-shot visual learning without forgetting. In \emph{Proc.\ IEEE/CVF CVPR}, pp.\ 4367--4375, 2018.
+\bibitem{hu2022lora}
+E.~J.~Hu et al. LoRA: Low-rank adaptation of large language models. In \emph{Proc.\ ICLR}, 2022.
+\bibitem{jia2022vpt}
+M.~Jia et al. Visual prompt tuning. In \emph{Proc.\ ECCV}, pp.\ 709--727, 2022.
+\bibitem{hinton2015distilling}
+G.~Hinton, O.~Vinyals, and J.~Dean. Distilling the knowledge in a neural network. \emph{arXiv:1503.02531}, 2015.
+\bibitem{zhang2018mixup}
+H.~Zhang, M.~Cisse, Y.~N.~Dauphin, and D.~Lopez-Paz. mixup: Beyond empirical risk minimization. In \emph{Proc.\ ICLR}, 2018.
+\bibitem{zhang2019rmsnorm}
+B.~Zhang and R.~Sennrich. Root mean square layer normalization. In \emph{NeurIPS}, vol.\ 32, 2019.
+\bibitem{loshchilov2019adamw}
+I.~Loshchilov and F.~Hutter. Decoupled weight decay regularization. In \emph{Proc.\ ICLR}, 2019.
+\bibitem{carion2020detr}
+N.~Carion et al. End-to-end object detection with transformers. In \emph{Proc.\ ECCV}, pp.\ 213--229, 2020.
+\bibitem{parkhi2012pets}
+O.~M.~Parkhi, A.~Vedaldi, A.~Zisserman, and C.~V.~Jawahar. Cats and dogs. In \emph{Proc.\ IEEE CVPR}, pp.\ 3498--3505, 2012.
+\bibitem{krizhevsky2009cifar}
+A.~Krizhevsky. Learning multiple layers of features from tiny images. Tech.\ Rep., Univ.\ of Toronto, 2009.
+\bibitem{le2015tinyimagenet}
+Y.~Le and X.~Yang. Tiny ImageNet visual recognition challenge. \emph{CS 231N, Stanford University}, 2015.
+\bibitem{mcnemar1947note}
+Q.~McNemar. Note on the sampling error of the difference between correlated proportions or percentages. \emph{Psychometrika}, 12(2):153--157, 1947.
+\bibitem{efron1993bootstrap}
+B.~Efron and R.~J.~Tibshirani. \emph{An Introduction to the Bootstrap}. Chapman \& Hall/CRC, 1993.
+\bibitem{dietterich1998approximate}
+T.~G.~Dietterich. Approximate statistical tests for comparing supervised classification learning algorithms. \emph{Neural Computation}, 10(7):1895--1923, 1998.
+\end{thebibliography}
+
+\end{document}

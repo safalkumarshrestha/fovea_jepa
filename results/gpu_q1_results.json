@@ -1,0 +1,170 @@
+[
+  {
+    "dataset": "oxford_pets",
+    "backbone": "dinov2_vits14",
+    "N_test": 3669,
+    "1v_lp": [
+      93.72,
+      0.19
+    ],
+    "2v_concat": [
+      93.24,
+      0.23
+    ],
+    "lora_1v": [
+      93.24,
+      0.32
+    ],
+    "ours_full": [
+      94.66,
+      0.04
+    ],
+    "ours_cond": [
+      94.66,
+      0.04
+    ],
+    "cond_skipped_pct": 72.0,
+    "boot_vs_1v_lp": {
+      "diff_pct": 0.94,
+      "ci95": [
+        0.56,
+        1.32
+      ],
+      "p_boot": 0.0
+    },
+    "boot_vs_2v_concat": {
+      "diff_pct": 1.42,
+      "ci95": [
+        1.0,
+        1.84
+      ],
+      "p_boot": 0.0
+    }
+  },
+  {
+    "dataset": "oxford_pets",
+    "backbone": "vit_base_patch16_clip_224.openai",
+    "N_test": 3669,
+    "1v_lp": [
+      91.08,
+      0.17
+    ],
+    "2v_concat": [
+      91.76,
+      0.17
+    ],
+    "lora_1v": [
+      91.47,
+      0.19
+    ],
+    "ours_full": [
+      93.29,
+      0.1
+    ],
+    "ours_cond": [
+      93.29,
+      0.1
+    ],
+    "cond_skipped_pct": 55.9,
+    "boot_vs_1v_lp": {
+      "diff_pct": 2.21,
+      "ci95": [
+        1.68,
+        2.75
+      ],
+      "p_boot": 0.0
+    },
+    "boot_vs_2v_concat": {
+      "diff_pct": 1.53,
+      "ci95": [
+        1.03,
+        2.04
+      ],
+      "p_boot": 0.0
+    }
+  },
+  {
+    "dataset": "cifar100",
+    "backbone": "dinov2_vits14",
+    "N_test": 10000,
+    "1v_lp": [
+      84.83,
+      0.13
+    ],
+    "2v_concat": [
+      84.1,
+      0.09
+    ],
+    "lora_1v": [
+      84.74,
+      0.09
+    ],
+    "ours_full": [
+      87.05,
+      0.14
+    ],
+    "ours_cond": [
+      87.05,
+      0.16
+    ],
+    "cond_skipped_pct": 64.0,
+    "boot_vs_1v_lp": {
+      "diff_pct": 2.22,
+      "ci95": [
+        1.81,
+        2.63
+      ],
+      "p_boot": 0.0
+    },
+    "boot_vs_2v_concat": {
+      "diff_pct": 2.95,
+      "ci95": [
+        2.54,
+        3.37
+      ],
+      "p_boot": 0.0
+    }
+  },
+  {
+    "dataset": "tiny_imagenet_200",
+    "backbone": "dinov2_vits14",
+    "N_test": 10000,
+    "1v_lp": [
+      82.66,
+      0.03
+    ],
+    "2v_concat": [
+      81.32,
+      0.1
+    ],
+    "lora_1v": [
+      82.8,
+      0.11
+    ],
+    "ours_full": [
+      84.6,
+      0.07
+    ],
+    "ours_cond": [
+      84.61,
+      0.08
+    ],
+    "cond_skipped_pct": 61.9,
+    "boot_vs_1v_lp": {
+      "diff_pct": 1.94,
+      "ci95": [
+        1.57,
+        2.31
+      ],
+      "p_boot": 0.0
+    },
+    "boot_vs_2v_concat": {
+      "diff_pct": 3.28,
+      "ci95": [
+        2.86,
+        3.7
+      ],
+      "p_boot": 0.0
+    }
+  }
+]
