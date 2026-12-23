@@ -1,0 +1,191 @@
+{
+  "args": {
+    "dataset": "cifar100",
+    "backbone": "dinov2_vits14",
+    "norm": "imagenet",
+    "features": "data/features",
+    "fovea": "c224",
+    "epochs": 10,
+    "only": null,
+    "explore": false,
+    "shard": 0,
+    "shards": 1,
+    "out": "results/verification/fair_cifar100.json"
+  },
+  "results": {
+    "LP 1-view": {
+      "views": [
+        "g224"
+      ],
+      "val": 85.02,
+      "norm": "zscore",
+      "lr": 0.001,
+      "wd": 0.03,
+      "params": 76900,
+      "test": [
+        85.22,
+        0.11
+      ]
+    },
+    "LP 1-view, multi-layer": {
+      "views": [
+        "g224"
+      ],
+      "val": 85.72,
+      "norm": "zscore",
+      "lr": 0.0025,
+      "wd": 0.3,
+      "params": 192100,
+      "test": [
+        85.41,
+        0.08
+      ]
+    },
+    "Hybrid head 1-view": {
+      "views": [
+        "g224"
+      ],
+      "val": 85.1,
+      "norm": "none",
+      "lr": 0.0025,
+      "wd": 0.03,
+      "params": 153702,
+      "test": [
+        85.24,
+        0.09
+      ]
+    },
+    "Paper head, 1 view only": {
+      "views": [
+        "g224"
+      ],
+      "val": 86.6,
+      "norm": "zscore",
+      "lr": 0.0025,
+      "wd": 0.3,
+      "params": 205195,
+      "test": [
+        86.6,
+        0.09
+      ]
+    },
+    "Concat LP 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 85.74,
+      "norm": "zscore",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 153700,
+      "test": [
+        85.5,
+        0.12
+      ]
+    },
+    "Concat LP 2-view, multi-layer": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 85.94,
+      "norm": "centre",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 384100,
+      "test": [
+        85.59,
+        0.1
+      ]
+    },
+    "Late ensemble 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 86.08,
+      "norm": "centre",
+      "lr": 0.0025,
+      "wd": 0.03,
+      "params": 153800,
+      "test": [
+        85.67,
+        0.16
+      ]
+    },
+    "Late ensemble 2-view, multi-layer": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 86.66,
+      "norm": "zscore",
+      "lr": 0.0025,
+      "wd": 0.3,
+      "params": 384200,
+      "test": [
+        86.41,
+        0.12
+      ]
+    },
+    "Transformer 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 86.52,
+      "norm": "none",
+      "lr": 0.001,
+      "wd": 0.3,
+      "params": 990052,
+      "test": [
+        86.16,
+        0.07
+      ]
+    },
+    "Paper cortex 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 87.26,
+      "norm": "zscore",
+      "lr": 0.0025,
+      "wd": 0.3,
+      "params": 205195,
+      "test": [
+        87.25,
+        0.1
+      ]
+    },
+    "LP 308px 1-view": {
+      "views": [
+        "g308"
+      ],
+      "val": 86.6,
+      "norm": "none",
+      "lr": 0.001,
+      "wd": 0.3,
+      "params": 76900,
+      "test": [
+        86.04,
+        0.12
+      ]
+    },
+    "LP 308px 1-view, multi-layer": {
+      "views": [
+        "g308"
+      ],
+      "val": 86.92,
+      "norm": "zscore",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 192100,
+      "test": [
+        86.58,
+        0.02
+      ]
+    }
+  }
+}

@@ -1,5 +1,6 @@
-"""Fovea-JEPA: Periphery-First Conditional Foveation with Online Cortical Mean Adaptation."""
+"""Fovea-JEPA: conditional multi-view classification on frozen vision transformers."""
 
 from .core import *  # noqa: F401,F403
+from .cascade import FoveaCascade, encode_view  # noqa: F401
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

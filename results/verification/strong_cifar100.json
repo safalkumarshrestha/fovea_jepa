@@ -1,0 +1,22 @@
+{
+  "transformer 2view": [
+    85.46,
+    "none",
+    0.0005
+  ],
+  "transformer 3view": [
+    85.87,
+    "none",
+    0.0005
+  ],
+  "late multi 3view": [
+    86.73,
+    "zscore",
+    0.0025
+  ],
+  "concat multi 3view": [
+    85.94,
+    "zscore",
+    0.0005
+  ]
+}

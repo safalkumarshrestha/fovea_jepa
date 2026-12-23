@@ -7,6 +7,7 @@ import tempfile
 
 import cv2
 import numpy as np
+import pytest
 import torch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
@@ -123,7 +124,7 @@ def test_all_four_universal_adapters_and_hungarian_loss():
     assert torch.isfinite(det_loss) and 0.0 <= iou <= 1.0
 
 
-def test_coco_loader_and_torchscript_export_parity():
+def test_coco_loader():
     with tempfile.TemporaryDirectory() as tmp:
         img = np.full((64, 64, 3), 30, dtype=np.uint8)
         cv2.imwrite(os.path.join(tmp, "a.png"), img)
@@ -139,6 +140,10 @@ def test_coco_loader_and_torchscript_export_parity():
         assert clip.shape == (4, 3, 64, 64)
         assert tgt["boxes"].shape == (1, 4)
 
+
+@pytest.mark.skipif(not hasattr(torch.jit, "trace"), reason="this PyTorch release no longer ships TorchScript")
+def test_torchscript_export_parity():
+    with tempfile.TemporaryDirectory() as tmp:
         ts_path = os.path.join(tmp, "export.ts.pt")
         res = export_torchscript(ts_path, preset="nano")
         assert res["max_diff"] < 1e-5
@@ -256,22 +261,4 @@ def test_compact_foveation_cortex_params_adaptation_and_early_exit():
 
 
 if __name__ == "__main__":
-    tests = [
-        test_foveated_tokenizer_magnocellular_contrast,
-        test_dual_stream_jepa_ema_and_gradients,
-        test_winner_take_all_and_ior_suppression,
-        test_adaptive_early_halting,
-        test_all_four_universal_adapters_and_hungarian_loss,
-        test_coco_loader_and_torchscript_export_parity,
-        test_base_preset_architecture_scale,
-        test_continuous_2d_rope_and_qk_norm,
-        test_dynamic_zoom_gradient_flow,
-        test_slot_coordination_and_dual_target_jepa,
-        test_retinal_norm_glimpse_gate_and_cosine_head,
-        test_native_dinov2_ventral_backbone,
-        test_compact_foveation_cortex_params_adaptation_and_early_exit,
-    ]
-    for fn in tests:
-        fn()
-        print(f"PASS: {fn.__name__}")
-    print(f"\nALL {len(tests)}/{len(tests)} TESTS PASSED!")
+    sys.exit(pytest.main([__file__, "-v"]))

@@ -1,0 +1,109 @@
+{
+  "args": {
+    "dataset": "oxford_pets",
+    "backbone": "dinov2_vits14",
+    "norm": "imagenet",
+    "features": "data/features",
+    "fovea": "c224",
+    "epochs": 30,
+    "only": [
+      "Late ensemble 2-view",
+      "Late ensemble 2-view, multi-layer",
+      "Paper cortex 2-view",
+      "LP 308px 1-view",
+      "LP 308px 1-view, multi-layer",
+      "Transformer 2-view"
+    ],
+    "out": "results/verification/fair_pets_b.json"
+  },
+  "results": {
+    "Late ensemble 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 95.34,
+      "norm": "centre",
+      "lr": 0.0025,
+      "wd": 0.03,
+      "params": 56906,
+      "test": [
+        94.31,
+        0.18
+      ]
+    },
+    "Late ensemble 2-view, multi-layer": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 95.62,
+      "norm": "centre",
+      "lr": 0.0005,
+      "wd": 0.03,
+      "params": 142154,
+      "test": [
+        94.3,
+        0.13
+      ]
+    },
+    "Transformer 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 95.89,
+      "norm": "none",
+      "lr": 0.01,
+      "wd": 0.03,
+      "params": 977893,
+      "test": [
+        94.18,
+        0.18
+      ]
+    },
+    "Paper cortex 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 96.16,
+      "norm": "none",
+      "lr": 0.01,
+      "wd": 0.3,
+      "params": 108364,
+      "test": [
+        94.46,
+        0.23
+      ]
+    },
+    "LP 308px 1-view": {
+      "views": [
+        "g308"
+      ],
+      "val": 95.34,
+      "norm": "centre",
+      "lr": 0.0025,
+      "wd": 0.3,
+      "params": 28453,
+      "test": [
+        94.35,
+        0.09
+      ]
+    },
+    "LP 308px 1-view, multi-layer": {
+      "views": [
+        "g308"
+      ],
+      "val": 95.89,
+      "norm": "zscore",
+      "lr": 0.001,
+      "wd": 0.3,
+      "params": 71077,
+      "test": [
+        93.87,
+        0.17
+      ]
+    }
+  }
+}

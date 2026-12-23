@@ -1,0 +1,37 @@
+{
+  "1view multi+sal+res": [
+    95.41,
+    "none",
+    0.0025
+  ],
+  "308 multi+sal+res": [
+    95.92,
+    "centre",
+    0.005
+  ],
+  "shared+multi+sal+res|c224": [
+    95.92,
+    "none",
+    0.0025
+  ],
+  "shared+multi+sal+res+kd|c224": [
+    95.87,
+    "centre",
+    0.0025
+  ],
+  "v2 r64|c224": [
+    95.98,
+    "none",
+    0.005
+  ],
+  "1view r64": [
+    95.54,
+    "centre",
+    0.0025
+  ],
+  "308 r64": [
+    96.3,
+    "zscore",
+    0.001
+  ]
+}

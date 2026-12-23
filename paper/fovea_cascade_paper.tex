@@ -1,0 +1,191 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[letterpaper,margin=18mm,columnsep=6mm]{geometry}
+\usepackage{mathptmx,amsmath,amssymb,graphicx,booktabs,xcolor,tikz,fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular.otf}[Scale=0.9]
+\usepackage{microtype}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{figures/}}
+\input{tables/macros.tex}
+\makeatletter\newcommand{\rows}[1]{\@@input tables/#1.tex }\makeatother
+\setlength{\parskip}{2pt plus 1pt}
+\title{\vspace{-14pt}\Large\textbf{FoveaCascade: Verifying and Improving Foveated Multi-View Heads\\on Frozen Vision Transformers}}
+\author{Safal Kumar Shrestha\\\small Independent Researcher, Kathmandu, Nepal}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Foveated heads classify an image from a global view and a zoomed crop encoded by the same frozen vision transformer. An earlier version of this work introduced one such head, \emph{CompactFoveationCortex}, and reported gains over linear probes. We re-run its main experiments, add the controls that were missing, and tune every baseline with the same budget. The head's reported accuracies reproduce to within \RepMaxGap{} points, but three explanations do not hold: a large part of the gain comes from the classifier head and not from the second view (\Sharecifar\% on CIFAR-100, \Sharetiny\% on Tiny-ImageNet); simple two-view concatenation does not degrade accuracy once it is tuned; and a tuned two-view transformer is stronger than the original head on FGVC-Aircraft. Guided by validation data only, we then design \textbf{FoveaCascade}: one classifier shared by a cheap global view, a foveal crop and a higher-resolution view, where the two extra views are computed only for uncertain images. Under equal tuning it has the highest mean accuracy on five of six dataset--backbone pairs and ties on the sixth, which is saturated. Its margin over the original head is significant after correction on Aircraft (\Doriginalaircraft{} points) and Tiny-ImageNet (\Doriginaltiny), but not on CIFAR-100 (\Doriginalcifar), Pets (\Doriginalpets{} with DINOv2, \Doriginalclip{} with CLIP) or Flowers-102. With early exit it keeps this accuracy within 0.1 points on the five DINOv2 pairs while skipping \ExitSkipaircraft--\ExitSkipflowers\% of the extra views; with CLIP the exit costs 0.5 points.
+\end{abstract}
+
+\section{Introduction}
+Pretrained vision transformers such as DINOv2~\cite{oquab2024dinov2} and CLIP~\cite{radford2021clip} are often used frozen, with a small trained head. A foveated head looks twice: once at the whole image and once at a zoomed crop, optionally skipping the second look when the first is confident. This echoes glance-and-focus networks~\cite{wang2020gfnet}, recurrent attention~\cite{mnih2014ram} and early-exit models~\cite{huang2018msdnet}.
+
+An earlier version of this work proposed \emph{CompactFoveationCortex} (CFC) and attributed its gains to foveation. That attribution was not tested. CFC differs from its linear-probe baselines in the classifier, the pooling, the losses \emph{and} the number of views; the baselines used one untuned setting; and no baseline spent the second backbone pass in another way, for example on one larger image. This paper makes three contributions.
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item \textbf{Verification.} We reproduce the main results, separate the effect of the head from the effect of the second view, and correct several claims (Section~\ref{sec:verify}).
+\item \textbf{Fair comparison.} Fifteen baselines and three controls share one tuning budget on six dataset--backbone pairs, including two new high-resolution datasets and compute-matched single-view baselines.
+\item \textbf{FoveaCascade.} A simpler head with a shared classifier and a three-view cascade, designed on validation data only (Section~\ref{sec:method}).
+\end{itemize}
+
+\section{Verifying the Earlier Results}\label{sec:verify}
+\textbf{Protocol.} We follow the released notebook: 10 epochs, batch size 128, AdamW~\cite{loshchilov2019adamw} with learning rate $2.5\times10^{-3}$, label smoothing 0.05, and seeds 42, 100 and 2026. Views are the full image and a central $0.72\times$ crop at $224\times224$; tokens are CLS plus $4\times4$ pooled patches.
+
+\begin{table*}[t]\centering\small
+\caption{\textbf{Replication.} Test accuracy (\%) as originally reported and in our re-run (mean of 3 seeds). ``Skipped'' is the share of second views avoided by the entropy exit at threshold 0.85.}\label{tab:rep}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l cc cc cc cc cc}\toprule
+& \multicolumn{2}{c}{1-view probe} & \multicolumn{2}{c}{2-view concat} & \multicolumn{2}{c}{Rank-16 adapter} & \multicolumn{2}{c}{CFC (2-view)} & \multicolumn{2}{c}{Skipped (\%)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+Dataset / backbone & paper & ours & paper & ours & paper & ours & paper & ours & paper & ours\\\midrule
+\rows{replication}
+\bottomrule\end{tabular}
+\end{table*}
+
+\textbf{The accuracies reproduce.} Table~\ref{tab:rep} shows CFC within \RepMaxGap{} points of the reported values and every baseline within 0.4 points. CFC is first in every row, as reported, and the exit rates agree; the order of the weaker baselines changes on CIFAR-100.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{decomposition.pdf}
+\caption{\textbf{Where CFC's gain comes from} (original protocol). Blue: the CFC head on one view, minus the linear probe. Orange: adding the second view.}\label{fig:decomp}\end{figure}
+
+\begin{table*}[t]\centering\small
+\caption{\textbf{Separating the head from the second view} (original protocol, 3 seeds). ``Copy'' feeds the global view twice, so it has all CFC parameters and losses but no foveal information. Brackets: 95\% image-clustered bootstrap interval ($B=10{,}000$).}\label{tab:decomp}
+\setlength{\tabcolsep}{5pt}\resizebox{\textwidth}{!}{%
+\begin{tabular}{l cccc c c c c}\toprule
+Dataset / backbone & Probe & CFC, 1 view & CFC, copy & CFC, 2 views & Head gain & Second-view gain & $p$ & Skipped (\%)\\\midrule
+\rows{decomposition}
+\bottomrule\end{tabular}}
+\end{table*}
+
+\textbf{Much of the gain is the head.} Training the CFC head on the global view alone already recovers \Sharecifar\% of its gain on CIFAR-100, \Sharetiny\% on Tiny-ImageNet, \Shareaircraft\% on Aircraft and \Sharepets\% on Pets with DINOv2 (Figure~\ref{fig:decomp}, Table~\ref{tab:decomp}). The second view still helps on every dataset. It helps most on Aircraft (+\Viewaircraft{} points), a fine-grained dataset with high-resolution photographs.
+
+\textbf{Corrections to the earlier version.}
+(i)~``Naive multi-view fusion degrades accuracy'' is a tuning artefact: with an equal search, two-view concatenation beats the one-view probe on every dataset in Table~\ref{tab:main}.
+(ii)~The backbone called OpenCLIP is OpenAI CLIP ViT-B/16, and it was fed ImageNet normalisation. Using the correct normalisation changes CFC very little.
+(iii)~The claim to beat a two-view transformer does not hold on Aircraft, where the tuned transformer is ahead of the tuned CFC by \TrCfcD{} points (95\% interval \TrCfcLo{} to \TrCfcHi, uncorrected $p=\TrCfcP$).
+(iv)~$p<0.0001$ cannot be obtained from $10{,}000$ two-sided bootstrap samples, whose resolution is $0.0002$.
+(v)~On the 300-image diagnostic set, the gain over the one-view probe was not significant in the released logs ($p=0.074$); this was not stated.
+(vi)~Nine entries of the earlier diagnostic table differ from the released logs.
+(vii)~The exit rate is not universal: at the same threshold only \Skipaircraft\% of second views are skipped on Aircraft.
+
+\textbf{Not re-verified.} The 20-class diagnostic suite, the DINOv2-B/14 table, the CPU latencies, the ablations and the gate statistics could not be re-run, because their training code is not in the repository. We make no claims based on them.
+
+\section{FoveaCascade}\label{sec:method}
+\begin{figure*}[t]\centering
+\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]},b/.style={draw=black!45,rounded corners=2pt,align=center,minimum height=8.5mm,inner xsep=5pt,fill=white},s/.style={b,fill=blue!8},w/.style={b,fill=orange!14}]
+\node[b](i){Image};
+\node[b,right=7mm of i](v0){Global view\\224px};
+\node[b,right=7mm of v0](e0){Frozen ViT};
+\node[s,right=7mm of e0](h0){Shared\\classifier};
+\node[b,right=7mm of h0](q){Entropy $\le\theta$?};
+\node[b,right=34mm of q](o){Answer};
+\node[w,below=8mm of v0](v1){Foveal crop 224px\\Global view 308px};
+\node[b,below=8mm of e0](e1){Frozen ViT};
+\node[s,below=8mm of h0](h1){Shared\\classifier};
+\node[b,below=8mm of q](f){Weighted sum of\\three view logits};
+\draw[->](i)--(v0);\draw[->](v0)--(e0);\draw[->](e0)--(h0);\draw[->](h0)--(q);
+\draw[->](q)--node[above]{yes}(o);
+\draw[->](q)--node[right]{no: compute extra views}(f);
+\draw[->](i)|-(v1);\draw[->](v1)--(e1);\draw[->](e1)--(h1);\draw[->](h1)--(f);\draw[->](f)-|(o);
+\end{tikzpicture}
+\caption{\textbf{FoveaCascade at inference.} Every image gets one cheap view. Only uncertain images pay for the foveal crop and the 308px view (orange). The same classifier weights score all views.}\label{fig:arch}\end{figure*}
+
+\textbf{Features.} For view $v$, a frozen ViT gives the CLS token $\mathbf c^{v}$, the CLS tokens of the three preceding blocks, and $4\times4$ pooled patches $\mathbf P^{v}$. As in CFC, the CLS token attends to the patches in a 16-dimensional space, and the result is mixed with the mean patch. Concatenating the four CLS tokens and the pooled patch vector gives $\mathbf u^{v}\in\mathbb R^{5D}$, refined by a zero-initialised low-rank residual,
+\begin{equation}\mathbf f^{v}=\mathbf u^{v}+\mathbf W_{\!\uparrow}\,\mathrm{GELU}(\mathbf W_{\!\downarrow}\,\mathrm{RMSNorm}(\mathbf u^{v})),\quad \mathrm{rank}\;64.\end{equation}
+
+\textbf{One classifier for all views.} CFC gates the views' features and then classifies. We instead score every view with the \emph{same} classifier $\phi$ (a learned mix of a cosine and a linear layer, as in CFC) and combine the logits with learned weights:
+\begin{equation}\mathbf y=\tau\sum_{v}\pi_v\,\phi(\mathbf f^{v}),\qquad \boldsymbol\pi=\mathrm{softmax}(\boldsymbol\omega).\end{equation}
+Sharing turns the extra views into additional training examples for the classifier that decides alone at the first exit. The loss is
+\begin{equation}\begin{aligned}\mathcal L={}&\mathrm{CE}(\mathbf y)+\tfrac{1}{2V}\textstyle\sum_v \mathrm{CE}(\phi(\mathbf f^{v}))\\&+\tfrac{\lambda}{V}\textstyle\sum_v 4\,\mathrm{KL}\big(\sigma(\bar{\mathbf y}/2)\,\|\,\sigma(\phi(\mathbf f^{v})/2)\big),\end{aligned}\end{equation}
+with $\lambda=0.1$ and $\bar{\mathbf y}$ the fused logits without gradient~\cite{hinton2015distilling}.
+
+\textbf{Views and exit.} The $V=3$ views are the global image at 224px, a central $0.72\times$ crop at 224px, and the global image at 308px (304px for patch size 16). The exit uses the entropy of the first view. Its threshold is the largest value that keeps validation accuracy within 0.1 points of always using all views.
+
+\textbf{How the design was chosen.} All choices used validation folds of the training sets of Pets, Aircraft, CIFAR-100 and Tiny-ImageNet. Test sets were not used. A confidence-dependent gate, a crop placed on the most CLS-like region, and a crop taken from the native-resolution photograph gave no consistent gain and were left out; a joint feature classifier and higher dropout, tried on Pets only, did not help clearly either. Salience pooling and the low-rank residual mattered most: together they added 3.3 points on Aircraft validation (75.1 to 78.4). Flowers-102 and Pets with CLIP played no part in the design.
+
+\section{Experimental Setup}
+\textbf{Data.} FGVC-Aircraft~\cite{maji2013aircraft} (100 variants), CIFAR-100~\cite{krizhevsky2009cifar}, Tiny-ImageNet~\cite{le2015tinyimagenet}, Oxford-IIIT Pets~\cite{parkhi2012pets} and Flowers-102~\cite{nilsback2008flowers}, all with DINOv2 ViT-S/14, plus Pets with CLIP ViT-B/16. For Tiny-ImageNet the public validation split is the test set.
+
+\textbf{Equal tuning.} Each method is tuned over three feature normalisations (none, centring, standardising), five learning rates ($5\times10^{-4}$ to $10^{-2}$) and two weight decays on the same stratified 10\% split of the training set, then retrained on the full training set with five seeds and tested. No setting was chosen on test data. A few runs were repeated with identical settings after running out of GPU memory. The two-layer transformer is trained in groups of five runs on some datasets to fit in GPU memory; this changes only its random dropout. On Pets with CLIP we ran both ways: the reported ungrouped runs give 92.94\% (2 views) and 91.99\% (3 views), the grouped runs 92.67\% and 92.88\%. No conclusion depends on this choice. All methods train for 10 epochs on CIFAR-100 and Tiny-ImageNet and 30 on the smaller datasets.
+
+\textbf{Baselines.} Linear probes on the last block or the last four; the hybrid cosine--linear head; probes on one 308px view; concatenation; late ensembles of one probe per view; and a two-layer attention head over all tokens. Concatenation, ensembles and attention are also given our exact three views. Our own head on one 224px or one 308px view separates the effect of the cascade from that of the head.
+
+\textbf{Statistics.} We report the mean and standard deviation over seeds, and paired bootstrap intervals over test images with seed-averaged correctness ($B=100{,}000$). $p$-values are Holm-corrected over all comparisons in Table~\ref{tab:sig}. The ``strongest baseline'' is the one with the best \emph{test} accuracy, which favours the baselines.
+
+\textbf{Cost.} Backbone cost is relative to one 224px view, measured on an RTX 3080 Ti at batch size 64: a 308px view costs \HiCost{} and all three views cost \FullCost.
+
+\section{Results}
+\begin{table*}[t]\centering\small
+\caption{\textbf{Equal-budget comparison.} Test accuracy (\%), mean and standard deviation over 5 seeds. Best mean per column in bold. Trainable parameters are for Pets with DINOv2-S. The last four rows are ours; the first three of them are controls.}\label{tab:main}
+\setlength{\tabcolsep}{4pt}\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r cccccc}\toprule
+& & Aircraft & CIFAR-100 & Tiny-ImageNet & Pets & Pets & Flowers-102\\
+Method & Params & DINOv2-S & DINOv2-S & DINOv2-S & DINOv2-S & CLIP-B & DINOv2-S\\\midrule
+\rows{main}
+\bottomrule\end{tabular}}
+\end{table*}
+
+\textbf{Accuracy.} Table~\ref{tab:main} gives the equal-budget comparison. FoveaCascade has the highest mean on five of the six columns: \Accaircraft\% on Aircraft, \Acccifar\% on CIFAR-100, \Acctiny\% on Tiny-ImageNet, and \Accpets\% and \Accclip\% on Pets with DINOv2 and CLIP. On Flowers-102 nearly every tuned method is between 99.4\% and 99.6\%, so that dataset cannot separate them.
+
+\textbf{Which margins are reliable?} Having the best mean is not the same as a proven win (Table~\ref{tab:sig}, Figure~\ref{fig:diff}). Against the original CFC head, the gain is significant after correction on Aircraft and Tiny-ImageNet. On CIFAR-100 and on Pets with DINOv2 the uncorrected intervals exclude zero, but the corrected $p$-values are \Poriginalcifar{} and \Poriginalpets. On Pets with CLIP the two heads are tied. Against the strongest baseline on Aircraft, a two-view transformer with more than twice the parameters, the \Dstrongestaircraft-point margin is not significant. No baseline is significantly better than FoveaCascade on any dataset.
+
+\textbf{More pixels or more views?} One 308px view is a simple rival that the earlier version did not test, and it is strong: on Aircraft it lifts the linear probe by 3.5 points. Our head on this single view is still below the cascade on five datasets, significantly after correction on Aircraft, CIFAR-100 and Pets with CLIP.
+
+\textbf{Early exit.} Table~\ref{tab:exit} and Figure~\ref{fig:trade} account for cost. At the validation-chosen threshold the cascade costs \Costpets{} on Pets, \Costcifar{} on CIFAR-100 and \Costtiny{} on Tiny-ImageNet, no more than a single 308px view, and \Costaircraft{} on Aircraft. With CLIP the threshold transfers poorly: it exits on \ExitSkipclip\% of images and accuracy drops from \Accclip\% to \Exitclip\%, below CFC. The Pets validation split has only a few hundred images, which makes this choice noisy.
+
+\textbf{At a very small budget the advantage is mixed.} CFC can also exit early, and it needs only one extra 224px view. At the average cost of CFC's own exit (1.2--1.6), the cascade is ahead on Aircraft (\AtCfcaircraft\% against \CfcExitaircraft\%) and on Pets with DINOv2 (\AtCfcpets\% against \CfcExitpets\%), level on CIFAR-100 (\AtCfccifar\% against \CfcExitcifar\%), and behind on Tiny-ImageNet (\AtCfctiny\% against \CfcExittiny\%) and on Pets with CLIP (\AtCfcclip\% against \CfcExitclip\%). The higher accuracy of the cascade is therefore mostly bought with more computation on the last three. These points are read from the exit curves in Figure~\ref{fig:trade} and were not tested for significance.
+
+\textbf{Training on all views helps the first view.} In the last two columns of Table~\ref{tab:exit}, the 224px branch trained inside the cascade is better than the same head trained alone on Aircraft (\Firstaircraft\% against \Oneaircraft\%), and equal or slightly better elsewhere. This is what sharing the classifier was meant to achieve.
+
+\begin{table*}[t]\centering\small
+\caption{\textbf{FoveaCascade against three rivals}: the strongest baseline on each dataset, the original CFC head (tuned), and our head on one 308px view. Differences in points with 95\% intervals.}\label{tab:sig}
+\begin{tabular}{l l c c c}\toprule
+Dataset / backbone & Rival & Difference & $p$ & Holm $p$\\\midrule
+\rows{significance}
+\bottomrule\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{differences.pdf}
+\caption{\textbf{Accuracy differences} between FoveaCascade and each rival, with 95\% bootstrap intervals. Right of the dashed line favours FoveaCascade.}\label{fig:diff}\end{figure*}
+
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{tradeoff.pdf}
+\caption{\textbf{Accuracy against average backbone cost.} The lines sweep the exit threshold of FoveaCascade (blue) and of the original CFC head (green). The blue dot is the threshold chosen on validation data.}\label{fig:trade}\end{figure*}
+
+\begin{table*}[t]\centering\small
+\caption{\textbf{Early exit.} ``Exit'' uses the validation-chosen threshold. ``Equal cost'' sets the exit rate so that the average cost matches one 308px view. The last two columns compare the same head on one 224px view when trained alone and when trained inside the cascade.}\label{tab:exit}
+\resizebox{\textwidth}{!}{\begin{tabular}{l cccc cc cc}\toprule
+& All views & \multicolumn{3}{c}{Exit} & \multicolumn{2}{c}{Equal cost (\HiCost)} & \multicolumn{2}{c}{224px view only}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Dataset / backbone & Acc. & Acc. & Skipped (\%) & Avg.\ cost & Cascade & Our head, 308px & Trained alone & In cascade\\\midrule
+\rows{exit}
+\bottomrule\end{tabular}}
+\end{table*}
+
+
+
+\section{Limitations}
+The backbones are frozen and small, and there is no ImageNet-1K or detection experiment. The crop is fixed at the centre, and our label-free attempt to aim it did not help. The design search and the final tests share four datasets, although never the same images. FoveaCascade has more parameters than CFC, so ``ultra-compact'' no longer applies. The cost advantage holds for batched inference: at batch size 1 on our GPU, a 224px and a 308px pass take the same time (about 2.7\,ms), so skipping views saves passes but a single 308px view is nearly free.
+
+\section{Conclusion}
+The earlier accuracies reproduce, but foveation explains only part of them: the classifier head matters as much, and tuned baselines are closer than first reported. FoveaCascade, with one shared classifier over three views and early exit, has the best mean accuracy on five of six comparisons. The gain over the original head is clear on Aircraft and Tiny-ImageNet, and small or unproven elsewhere. At the very low cost of the original head's early exit, the two are mixed. We therefore do not claim that it beats every architecture; we claim that nothing we tested, under equal tuning, was significantly better.
+
+
+\sloppy\textbf{Reproducibility.} All tables and figures, and most numbers in the text, are generated from the released result files by one script, \texttt{benchmarks/verification/make\_paper\_assets.py}. The model is \texttt{fovea\_jepa.FoveaCascade}, and a unit test checks that it matches the benchmark implementation. Experiments, code and drafting were carried out with the assistance of an AI system (Claude).
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{0pt}
+\bibitem{oquab2024dinov2} M.~Oquab et al. DINOv2: Learning robust visual features without supervision. \emph{TMLR}, 2024.
+\bibitem{radford2021clip} A.~Radford et al. Learning transferable visual models from natural language supervision. \emph{ICML}, 2021.
+\bibitem{wang2020gfnet} Y.~Wang et al. Glance and focus: A dynamic approach to reducing spatial redundancy in image classification. \emph{NeurIPS}, 2020.
+\bibitem{mnih2014ram} V.~Mnih, N.~Heess, A.~Graves, K.~Kavukcuoglu. Recurrent models of visual attention. \emph{NeurIPS}, 2014.
+\bibitem{huang2018msdnet} G.~Huang et al. Multi-scale dense networks for resource efficient image classification. \emph{ICLR}, 2018.
+\bibitem{loshchilov2019adamw} I.~Loshchilov, F.~Hutter. Decoupled weight decay regularization. \emph{ICLR}, 2019.
+\bibitem{hinton2015distilling} G.~Hinton, O.~Vinyals, J.~Dean. Distilling the knowledge in a neural network. \emph{arXiv:1503.02531}, 2015.
+\bibitem{maji2013aircraft} S.~Maji et al. Fine-grained visual classification of aircraft. \emph{arXiv:1306.5151}, 2013.
+\bibitem{krizhevsky2009cifar} A.~Krizhevsky. Learning multiple layers of features from tiny images. Tech.\ report, Univ.\ of Toronto, 2009.
+\bibitem{le2015tinyimagenet} Y.~Le, X.~Yang. Tiny ImageNet visual recognition challenge. \emph{CS 231N, Stanford University}, 2015.
+\bibitem{parkhi2012pets} O.~M.~Parkhi, A.~Vedaldi, A.~Zisserman, C.~V.~Jawahar. Cats and dogs. \emph{CVPR}, 2012.
+\bibitem{nilsback2008flowers} M.-E.~Nilsback, A.~Zisserman. Automated flower classification over a large number of classes. \emph{ICVGIP}, 2008.
+\end{thebibliography}
+\end{document}

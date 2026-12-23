@@ -1555,6 +1555,8 @@ class FoveaJEPAInferenceModule(nn.Module):
 def export_torchscript(
     out_path: str, preset: str = "nano", ckpt_path: Optional[str] = None
 ) -> Dict[str, object]:
+    if not hasattr(torch.jit, "trace"):
+        raise RuntimeError(f"TorchScript export needs a PyTorch release that still ships torch.jit.trace (found {torch.__version__}).")
     cfg = FoveaJEPAConfig.nano() if preset == "nano" else FoveaJEPAConfig.base()
     if ckpt_path and os.path.exists(ckpt_path):
         ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)

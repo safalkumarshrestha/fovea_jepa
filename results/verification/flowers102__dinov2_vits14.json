@@ -1,0 +1,142 @@
+{
+  "dataset": "flowers102",
+  "backbone": "dinov2_vits14",
+  "norm": "imagenet",
+  "views": [
+    "g224",
+    "c224"
+  ],
+  "seeds": [
+    42,
+    100,
+    2026
+  ],
+  "N_test": 6149,
+  "acc": {
+    "1v_lp": [
+      99.3,
+      0.06
+    ],
+    "2v_concat": [
+      99.31,
+      0.05
+    ],
+    "adapter_1v": [
+      99.39,
+      0.05
+    ],
+    "ours_full": [
+      99.56,
+      0.02
+    ],
+    "ours_cond": [
+      99.56,
+      0.02
+    ],
+    "ours_exit_always": [
+      99.52,
+      0.02
+    ],
+    "2v_avg": [
+      99.52,
+      0.04
+    ],
+    "2v_late_ensemble": [
+      99.55,
+      0.05
+    ],
+    "ctrl_ourhead_1view": [
+      99.47,
+      0.05
+    ],
+    "ctrl_ourhead_dupview": [
+      99.48,
+      0.02
+    ]
+  },
+  "params": {
+    "1v_lp": 78438,
+    "2v_concat": 156774,
+    "adapter_1v": 103782,
+    "ours_full": 208269,
+    "2v_avg": 78438,
+    "2v_late_ensemble": 156876,
+    "ctrl_ourhead_1view": 208269,
+    "ctrl_ourhead_dupview": 208269
+  },
+  "cond_skipped_pct": 76.6,
+  "ours_full_vs": {
+    "1v_lp": {
+      "diff": 0.26,
+      "ci95": [
+        0.16,
+        0.36
+      ],
+      "p": "<0.0002"
+    },
+    "2v_concat": {
+      "diff": 0.25,
+      "ci95": [
+        0.16,
+        0.35
+      ],
+      "p": "<0.0002"
+    },
+    "adapter_1v": {
+      "diff": 0.17,
+      "ci95": [
+        0.09,
+        0.25
+      ],
+      "p": "<0.0002"
+    },
+    "ours_cond": {
+      "diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "p": 1.0
+    },
+    "ours_exit_always": {
+      "diff": 0.04,
+      "ci95": [
+        0.01,
+        0.07
+      ],
+      "p": 0.0182
+    },
+    "2v_avg": {
+      "diff": 0.04,
+      "ci95": [
+        -0.02,
+        0.1
+      ],
+      "p": 0.2364
+    },
+    "2v_late_ensemble": {
+      "diff": 0.01,
+      "ci95": [
+        -0.03,
+        0.06
+      ],
+      "p": 0.7124
+    },
+    "ctrl_ourhead_1view": {
+      "diff": 0.09,
+      "ci95": [
+        0.04,
+        0.15
+      ],
+      "p": 0.0002
+    },
+    "ctrl_ourhead_dupview": {
+      "diff": 0.08,
+      "ci95": [
+        0.03,
+        0.14
+      ],
+      "p": 0.001
+    }
+  }
+}
