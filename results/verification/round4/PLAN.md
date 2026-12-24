@@ -28,7 +28,7 @@ ImageNet-1k (held back until the head is fixed; no ImageNet score exists yet) an
 
 # Round 4b: every expert reads every view
 
-Added 2026-12-24 16:15 UTC, before any score of the candidates below existed.
+Added 2026-12-24 16:07 UTC, before any score of the candidates below existed.
 
 **Already seen when this was written:** the round 4 search on DTD and Aircraft (split 200, training images). There "verify" did not help (against the same classifier without it, all views: -0.41 +/- 0.60, -0.35 +/- 0.57 and -0.77 +/- 0.47 points),
 and one shared classifier gave the better first view (+1.9 against separate classifiers) while separate classifiers were level or slightly better with all views. The round 4 search continues on the other three datasets as planned and is reported whatever it shows.
@@ -50,3 +50,17 @@ first view is already judged by three experts. The opinions so far are averaged 
 - More candidates on the same held-out images mean more luck for the winner. It therefore replaces the current head only if on a second split (seed 201), again averaged over the five datasets, it is above the current head AND above the late ensemble by more than 0.1 points each. Otherwise the current head stays.
 - Reading every view is credited only if "grid light" is above the late ensemble (same probes) by more than 0.1 points on both splits. "late x3" shows whether more opinions alone do the same; it is reported next to it.
 - The test plan (ImageNet-1k and datasets never used in this project) is written after this choice and before the first test score.
+
+---
+
+# Round 4c: is the range of weight decays wide enough?
+
+Added 2026-12-24 17:20 UTC, before any run with a weight decay above 0.3.
+
+**Why:** in the tuning runs of round 3 that are finished (seven pairs, six heads each, training images only), 31 of 42 heads chose 0.3, the larger of the two weight decays on offer. The best value may lie outside the grid, for our head and for its rivals. The logistic probes had a wide range of
+regularisation, so this could also explain why a logistic probe beat our head on SUN397.
+
+**Check:** training images of SUN397, Aircraft and CUB-200 (split 200, same batches); the current head, the late ensemble with 64 queries, grid light and grid full, each with weight decays 0.3, 1 and 3 and the four learning rates of round 4.
+
+**Rule:** if, for the current head or the late ensemble, the best setting above 0.3 is better than the best at 0.3 by more than 0.1 points (all views, mean of the three datasets), the new tests on datasets not used so far tune ALL heads with weight decays 0.3, 1 and 3. Otherwise the grid of round 3 is kept.
+The results of round 3 are not repeated or replaced; the paper states that its grid had this limit. ImageNet keeps the published grid: with 1,281 images per class stronger regularisation matters less, and the grid is the same for all heads.
