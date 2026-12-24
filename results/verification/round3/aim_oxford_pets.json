@@ -1,0 +1,28 @@
+{
+ "set": "oxford_pets",
+ "single": {
+  "g224": 96.47,
+  "c224": 95.52,
+  "g308": 97.01,
+  "aimed, own size": 97.28,
+  "aimed, 0.72": 96.88,
+  "aimed, 0.5": 96.06,
+  "centre, 0.5": 92.53
+ },
+ "with 224": {
+  "c224": 96.47,
+  "g308": 97.15,
+  "aimed, own size": 97.15,
+  "aimed, 0.72": 97.42,
+  "aimed, 0.5": 96.47,
+  "centre, 0.5": 96.2
+ },
+ "three views": {
+  "c224": 97.15,
+  "aimed, own size": 97.01,
+  "aimed, 0.72": 97.55,
+  "aimed, 0.5": 97.55,
+  "centre, 0.5": 96.6
+ },
+ "held_out": 736
+}

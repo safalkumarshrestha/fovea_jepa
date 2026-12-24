@@ -1,0 +1,28 @@
+{
+ "set": "aircraft",
+ "single": {
+  "g224": 80.69,
+  "c224": 82.38,
+  "g308": 84.85,
+  "aimed, own size": 80.46,
+  "aimed, 0.72": 81.31,
+  "aimed, 0.5": 81.62,
+  "centre, 0.5": 82.85
+ },
+ "with 224": {
+  "c224": 84.85,
+  "g308": 85.46,
+  "aimed, own size": 84.62,
+  "aimed, 0.72": 84.69,
+  "aimed, 0.5": 86.38,
+  "centre, 0.5": 86.54
+ },
+ "three views": {
+  "c224": 86.69,
+  "aimed, own size": 86.46,
+  "aimed, 0.72": 86.54,
+  "aimed, 0.5": 87.77,
+  "centre, 0.5": 88.15
+ },
+ "held_out": 1300
+}
