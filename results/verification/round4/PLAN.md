@@ -23,3 +23,30 @@ Training images only of DTD, RESISC45, SUN397, CUB-200 and Aircraft with DINOv2;
 
 ## Tests
 ImageNet-1k (held back until the head is fixed; no ImageNet score exists yet) and further datasets never tested in this project, named here before their first score. The comparisons are written down at the same point.
+
+---
+
+# Round 4b: every expert reads every view
+
+Added 2026-12-24 16:15 UTC, before any score of the candidates below existed.
+
+**Already seen when this was written:** the round 4 search on DTD and Aircraft (split 200, training images). There "verify" did not help (against the same classifier without it, all views: -0.41 +/- 0.60, -0.35 +/- 0.57 and -0.77 +/- 0.47 points),
+and one shared classifier gave the better first view (+1.9 against separate classifiers) while separate classifiers were level or slightly better with all views. The round 4 search continues on the other three datasets as planned and is reported whatever it shows.
+
+## Idea (`grid.py`)
+In a late ensemble expert v reads only view v: three backbone passes, three opinions. Here each of the three experts also reads the other two views: the same three passes give nine opinions, each expert is trained on three times as many views, and the
+first view is already judged by three experts. The opinions so far are averaged with learned weights. The late ensemble (only the own view counts) and one shared head (one expert) are special cases.
+
+| Name | What it is |
+|---|---|
+| grid light | exactly the three probes of the strongest rival (late ensemble, 64 queries), plus 9 fusion weights and 3 temperatures; an expert's loss counts 1 on its own view and 0.3 on the others |
+| grid light equal | the same with all views counting 1 (no specialisation) |
+| grid full, grid full equal | the same with three experts of the current head |
+| grid heads | one pooling shared by three classifiers of the current head |
+| late x3 (control) | three late ensembles side by side: also nine opinions, three times the parameters, but no expert reads a second view |
+
+## Rule
+- Same training images, batches, split (200), five datasets, eight settings and value as round 4. All heads of rounds 4 and 4b, the current head and the late ensemble with 64 queries are ranked in one table; the highest value wins, within 0.1 points the smaller head.
+- More candidates on the same held-out images mean more luck for the winner. It therefore replaces the current head only if on a second split (seed 201), again averaged over the five datasets, it is above the current head AND above the late ensemble by more than 0.1 points each. Otherwise the current head stays.
+- Reading every view is credited only if "grid light" is above the late ensemble (same probes) by more than 0.1 points on both splits. "late x3" shows whether more opinions alone do the same; it is reported next to it.
+- The test plan (ImageNet-1k and datasets never used in this project) is written after this choice and before the first test score.
