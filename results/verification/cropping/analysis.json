@@ -1,0 +1,110 @@
+[
+ {
+  "set": "CUB-200",
+  "kind": "strongest rival",
+  "rival": "Logistic probe, 224px view, mirrored images",
+  "diff": -0.0448740075940629,
+  "lo": -0.5723193462832804,
+  "hi": 0.48182535139401855,
+  "p": 0.86434
+ },
+ {
+  "set": "CUB-200",
+  "kind": "best logistic probe",
+  "rival": "Logistic probe, 224px view, mirrored images",
+  "diff": -0.0448740075940629,
+  "lo": -0.5723193462832804,
+  "hi": 0.48182535139401855,
+  "p": 0.86434
+ },
+ {
+  "set": "CUB-200",
+  "kind": "original head",
+  "rival": "CompactFoveationCortex 2-view",
+  "diff": 0.31411805315843977,
+  "lo": -0.11713839456375995,
+  "hi": 0.7435285933047614,
+  "p": 0.15582
+ },
+ {
+  "set": "Stanford Cars",
+  "kind": "strongest rival",
+  "rival": "Our head, 308px view",
+  "diff": 0.9750031090660366,
+  "lo": 0.4726672837521595,
+  "hi": 1.47667453597989,
+  "p": 0.00014
+ },
+ {
+  "set": "Stanford Cars",
+  "kind": "best logistic probe",
+  "rival": "Logistic probe, three views, mirrored images",
+  "diff": 2.3529411764705883,
+  "lo": 1.7985091266558633,
+  "hi": 2.904922276662926,
+  "p": 2e-05
+ },
+ {
+  "set": "Stanford Cars",
+  "kind": "original head",
+  "rival": "CompactFoveationCortex 2-view",
+  "diff": 1.9898022634000745,
+  "lo": 1.4576790972970588,
+  "hi": 2.528911165693083,
+  "p": 2e-05
+ },
+ {
+  "set": "Aircraft",
+  "kind": "strongest rival",
+  "rival": "Transformer 3-view",
+  "diff": 0.6780678067806781,
+  "lo": -0.30736064224560106,
+  "hi": 1.6672220397426258,
+  "p": 0.17748
+ },
+ {
+  "set": "Aircraft",
+  "kind": "best logistic probe",
+  "rival": "Logistic probe, three views, mirrored images",
+  "diff": 2.2142214221422143,
+  "lo": 1.1843189751107812,
+  "hi": 3.2428557193621534,
+  "p": 4e-05
+ },
+ {
+  "set": "Aircraft",
+  "kind": "original head",
+  "rival": "CompactFoveationCortex 2-view",
+  "diff": 2.376237623762376,
+  "lo": 1.4622570946518698,
+  "hi": 3.2922209427765603,
+  "p": 2e-05
+ },
+ {
+  "set": "Pets",
+  "kind": "strongest rival",
+  "rival": "Logistic probe, 224px view",
+  "diff": -0.5178522758244753,
+  "lo": -0.9955415492257087,
+  "hi": -0.03977357650269278,
+  "p": 0.03322
+ },
+ {
+  "set": "Pets",
+  "kind": "best logistic probe",
+  "rival": "Logistic probe, 224px view",
+  "diff": -0.5178522758244753,
+  "lo": -0.9955415492257087,
+  "hi": -0.03977357650269278,
+  "p": 0.03322
+ },
+ {
+  "set": "Pets",
+  "kind": "original head",
+  "rival": "CompactFoveationCortex 2-view",
+  "diff": -0.2725538293813028,
+  "lo": -0.7268086887886277,
+  "hi": 0.17830558868501112,
+  "p": 0.23336
+ }
+]

@@ -3,18 +3,17 @@
 Runs on a single GPU (e.g., Colab T4, Kaggle P100, or lab RTX/A100) to scale evaluation to:
   - Datasets: Full Tiny-ImageNet-200 (100K train / 10K val), Oxford-IIIT Pets, CIFAR-100
   - Backbones: DINOv2 ViT-S/14, DINOv2 ViT-B/14, OpenCLIP ViT-B/16 (via timm/torch.hub)
-  - Baselines: 1-View LP, 1-View LP + 2-Crop TTA, 2-View Concat LP, 2-View Transformer, Rank-16 Adapter (1V)
+  - Baseline: 1-View LP only. For tuned baselines, controls and FoveaCascade see benchmarks/verification/
   - Ours: CompactFoveationCortex (Full 2-View + Entropy-Gated Conditional Foveation)
   - Statistics: Image-clustered paired bootstrap (B=10,000) & exact McNemar's test
 
 Usage:
   pip install torch torchvision timm datasets scipy
-  python run_gpu_q1_benchmark.py --dataset oxford_pets --backbone dinov2_vits14 --seeds 42 100 2026
+  python benchmarks/run_gpu_benchmark.py --dataset oxford_pets --backbone dinov2_vits14 --seeds 42 100 2026
 """
 
-import argparse, json, math, time
+import argparse, json, math, os, sys, time
 import numpy as np
-import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
 import torch
 import torch.nn as nn

@@ -1,0 +1,11 @@
+{
+ "locked": "prefix+flip+lg.2",
+ "scores": {
+  "prefix+flip+lg.2": 89.454,
+  "prefix+flip+r128": 89.413,
+  "prefix+flip+lg.5": 89.407,
+  "prefix+flip": 89.329,
+  "cur+flip": 89.275,
+  "cur": 89.157
+ }
+}

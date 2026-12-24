@@ -1,0 +1,107 @@
+{
+  "args": {
+    "dataset": "oxford_pets",
+    "backbone": "dinov2_vits14",
+    "norm": "imagenet",
+    "features": "data/features",
+    "fovea": "c224",
+    "epochs": 30,
+    "only": [
+      "LP 1-view",
+      "LP 1-view, multi-layer",
+      "Hybrid head 1-view",
+      "Paper head, 1 view only",
+      "Concat LP 2-view",
+      "Concat LP 2-view, multi-layer"
+    ],
+    "out": "results/verification/fair_pets_a.json"
+  },
+  "results": {
+    "LP 1-view": {
+      "views": [
+        "g224"
+      ],
+      "val": 94.52,
+      "norm": "none",
+      "lr": 0.0025,
+      "wd": 0.3,
+      "params": 28453,
+      "test": [
+        93.64,
+        0.22
+      ]
+    },
+    "LP 1-view, multi-layer": {
+      "views": [
+        "g224"
+      ],
+      "val": 95.34,
+      "norm": "centre",
+      "lr": 0.0005,
+      "wd": 0.03,
+      "params": 71077,
+      "test": [
+        93.52,
+        0.23
+      ]
+    },
+    "Hybrid head 1-view": {
+      "views": [
+        "g224"
+      ],
+      "val": 94.79,
+      "norm": "none",
+      "lr": 0.0005,
+      "wd": 0.03,
+      "params": 56871,
+      "test": [
+        94.3,
+        0.06
+      ]
+    },
+    "Paper head, 1 view only": {
+      "views": [
+        "g224"
+      ],
+      "val": 95.89,
+      "norm": "zscore",
+      "lr": 0.0005,
+      "wd": 0.03,
+      "params": 108364,
+      "test": [
+        94.31,
+        0.15
+      ]
+    },
+    "Concat LP 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 95.07,
+      "norm": "none",
+      "lr": 0.0005,
+      "wd": 0.03,
+      "params": 56869,
+      "test": [
+        94.06,
+        0.08
+      ]
+    },
+    "Concat LP 2-view, multi-layer": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 95.62,
+      "norm": "zscore",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 142117,
+      "test": [
+        93.89,
+        0.08
+      ]
+    }
+  }
+}

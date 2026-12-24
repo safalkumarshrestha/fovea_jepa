@@ -1,0 +1,27 @@
+{
+  "1view hybrid multi": [
+    95.79,
+    "centre",
+    0.001
+  ],
+  "308 hybrid multi": [
+    95.92,
+    "none",
+    0.0025
+  ],
+  "shared+multi|g308": [
+    96.06,
+    "centre",
+    0.0005
+  ],
+  "shared+multi+kd|c224": [
+    96.19,
+    "none",
+    0.0005
+  ],
+  "shared+multi|c224+g308": [
+    96.11,
+    "none",
+    0.0005
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "transformer 2view": [
+    77.41,
+    "zscore",
+    0.0025
+  ],
+  "transformer 3view": [
+    78.46,
+    "none",
+    0.0025
+  ]
+}

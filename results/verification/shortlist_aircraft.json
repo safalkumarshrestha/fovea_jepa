@@ -1,0 +1,107 @@
+{
+  "paper|c224": [
+    76.69,
+    "none",
+    0.005
+  ],
+  "late|c224": [
+    74.93,
+    "none",
+    0.0025
+  ],
+  "shared|c224": [
+    74.5,
+    "none",
+    0.0025
+  ],
+  "shared+multi|c224": [
+    75.1,
+    "none",
+    0.0025
+  ],
+  "shared+multi+sal+gate+kd|c224": [
+    75.87,
+    "none",
+    0.005
+  ],
+  "shared+multi|n224": [
+    75.04,
+    "centre",
+    0.0025
+  ],
+  "shared+multi|s224": [
+    74.3,
+    "none",
+    0.0025
+  ],
+  "1view hybrid": [
+    70.2,
+    "none",
+    0.005
+  ],
+  "308 hybrid": [
+    74.54,
+    "none",
+    0.0025
+  ],
+  "1view hybrid multi": [
+    70.7,
+    "none",
+    0.005
+  ],
+  "308 hybrid multi": [
+    74.85,
+    "none",
+    0.005
+  ],
+  "shared+multi|g308": [
+    74.58,
+    "none",
+    0.005
+  ],
+  "shared+multi+kd|c224": [
+    75.06,
+    "none",
+    0.005
+  ],
+  "1view sal+res": [
+    73.29,
+    "none",
+    0.005
+  ],
+  "1view multi+sal+res": [
+    73.85,
+    "centre",
+    0.005
+  ],
+  "308 multi+sal+res": [
+    78.13,
+    "centre",
+    0.0025
+  ],
+  "shared+sal+res|c224": [
+    77.62,
+    "none",
+    0.005
+  ],
+  "shared+multi+sal+res|c224": [
+    78.37,
+    "centre",
+    0.005
+  ],
+  "shared+multi+sal+res+kd|c224": [
+    78.41,
+    "none",
+    0.005
+  ],
+  "shared+multi+sal+res|g308": [
+    78.11,
+    "none",
+    0.005
+  ],
+  "shared+multi|c224+g308": [
+    75.87,
+    "none",
+    0.0025
+  ]
+}

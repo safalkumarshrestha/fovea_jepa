@@ -1,0 +1,142 @@
+{
+  "dataset": "aircraft",
+  "backbone": "dinov2_vits14",
+  "norm": "imagenet",
+  "views": [
+    "g224",
+    "c224"
+  ],
+  "seeds": [
+    42,
+    100,
+    2026
+  ],
+  "N_test": 3333,
+  "acc": {
+    "1v_lp": [
+      70.76,
+      0.54
+    ],
+    "2v_concat": [
+      75.72,
+      0.31
+    ],
+    "adapter_1v": [
+      72.69,
+      0.33
+    ],
+    "ours_full": [
+      77.47,
+      0.24
+    ],
+    "ours_cond": [
+      77.39,
+      0.23
+    ],
+    "ours_exit_always": [
+      72.15,
+      0.12
+    ],
+    "2v_avg": [
+      74.15,
+      0.27
+    ],
+    "2v_late_ensemble": [
+      75.14,
+      0.41
+    ],
+    "ctrl_ourhead_1view": [
+      73.62,
+      0.36
+    ],
+    "ctrl_ourhead_dupview": [
+      73.6,
+      0.68
+    ]
+  },
+  "params": {
+    "1v_lp": 76900,
+    "2v_concat": 153700,
+    "adapter_1v": 102244,
+    "ours_full": 205195,
+    "2v_avg": 76900,
+    "2v_late_ensemble": 153800,
+    "ctrl_ourhead_1view": 205195,
+    "ctrl_ourhead_dupview": 205195
+  },
+  "cond_skipped_pct": 27.5,
+  "ours_full_vs": {
+    "1v_lp": {
+      "diff": 6.71,
+      "ci95": [
+        5.74,
+        7.64
+      ],
+      "p": "<0.0002"
+    },
+    "2v_concat": {
+      "diff": 1.75,
+      "ci95": [
+        0.95,
+        2.55
+      ],
+      "p": "<0.0002"
+    },
+    "adapter_1v": {
+      "diff": 4.78,
+      "ci95": [
+        3.82,
+        5.7
+      ],
+      "p": "<0.0002"
+    },
+    "ours_cond": {
+      "diff": 0.08,
+      "ci95": [
+        0.02,
+        0.15
+      ],
+      "p": 0.0144
+    },
+    "ours_exit_always": {
+      "diff": 5.32,
+      "ci95": [
+        4.46,
+        6.18
+      ],
+      "p": "<0.0002"
+    },
+    "2v_avg": {
+      "diff": 3.32,
+      "ci95": [
+        2.6,
+        4.04
+      ],
+      "p": "<0.0002"
+    },
+    "2v_late_ensemble": {
+      "diff": 2.33,
+      "ci95": [
+        1.62,
+        3.04
+      ],
+      "p": "<0.0002"
+    },
+    "ctrl_ourhead_1view": {
+      "diff": 3.85,
+      "ci95": [
+        2.99,
+        4.72
+      ],
+      "p": "<0.0002"
+    },
+    "ctrl_ourhead_dupview": {
+      "diff": 3.87,
+      "ci95": [
+        3.03,
+        4.69
+      ],
+      "p": "<0.0002"
+    }
+  }
+}

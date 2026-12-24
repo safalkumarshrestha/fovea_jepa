@@ -1,0 +1,288 @@
+{
+  "args": {
+    "dataset": "tiny_imagenet_200",
+    "backbone": "dinov2_vits14",
+    "norm": "imagenet",
+    "features": "data/features",
+    "fovea": "c224",
+    "epochs": 10,
+    "only": [
+      "baselines"
+    ],
+    "explore": false,
+    "shard": 0,
+    "shards": 1,
+    "out": "results/verification/fair_tiny_imagenet_200.json"
+  },
+  "results": {
+    "LP 1-view": {
+      "views": [
+        "g224"
+      ],
+      "val": 83.79,
+      "norm": "zscore",
+      "lr": 0.001,
+      "wd": 0.3,
+      "params": 153800,
+      "test": [
+        83.3,
+        0.08
+      ]
+    },
+    "LP 1-view, multi-layer": {
+      "views": [
+        "g224"
+      ],
+      "val": 83.86,
+      "norm": "zscore",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 384200,
+      "test": [
+        83.44,
+        0.1
+      ]
+    },
+    "Hybrid head 1-view": {
+      "views": [
+        "g224"
+      ],
+      "val": 83.82,
+      "norm": "none",
+      "lr": 0.01,
+      "wd": 0.03,
+      "params": 307402,
+      "test": [
+        83.36,
+        0.09
+      ]
+    },
+    "Paper head, 1 view only": {
+      "views": [
+        "g224"
+      ],
+      "val": 84.48,
+      "norm": "none",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 358895,
+      "test": [
+        84.36,
+        0.1
+      ]
+    },
+    "Concat LP 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 84.13,
+      "norm": "zscore",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 307400,
+      "test": [
+        83.59,
+        0.11
+      ]
+    },
+    "Concat LP 2-view, multi-layer": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 83.51,
+      "norm": "zscore",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 768200,
+      "test": [
+        83.24,
+        0.05
+      ]
+    },
+    "Late ensemble 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 84.32,
+      "norm": "centre",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 307600,
+      "test": [
+        83.77,
+        0.12
+      ]
+    },
+    "Late ensemble 2-view, multi-layer": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 84.11,
+      "norm": "centre",
+      "lr": 0.0005,
+      "wd": 0.03,
+      "params": 768400,
+      "test": [
+        83.79,
+        0.06
+      ]
+    },
+    "Transformer 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 83.9,
+      "norm": "none",
+      "lr": 0.01,
+      "wd": 0.03,
+      "params": 1009352,
+      "test": [
+        83.38,
+        0.17
+      ]
+    },
+    "Paper cortex 2-view": {
+      "views": [
+        "g224",
+        "c224"
+      ],
+      "val": 85.2,
+      "norm": "centre",
+      "lr": 0.0005,
+      "wd": 0.03,
+      "params": 358895,
+      "test": [
+        84.89,
+        0.08
+      ],
+      "exit": {
+        "theta": 1.37,
+        "skipped_pct": 72.8,
+        "test": [
+          84.96,
+          0.12
+        ],
+        "first_view_only": 84.29,
+        "curve": [
+          [
+            0.0,
+            84.89
+          ],
+          [
+            0.05,
+            84.89
+          ],
+          [
+            0.1,
+            84.89
+          ],
+          [
+            0.15,
+            84.89
+          ],
+          [
+            0.2,
+            84.89
+          ],
+          [
+            0.25,
+            84.89
+          ],
+          [
+            0.3,
+            84.89
+          ],
+          [
+            0.35,
+            84.89
+          ],
+          [
+            0.4,
+            84.89
+          ],
+          [
+            0.45,
+            84.89
+          ],
+          [
+            0.5,
+            84.89
+          ],
+          [
+            0.55,
+            84.89
+          ],
+          [
+            0.6,
+            84.89
+          ],
+          [
+            0.65,
+            84.9
+          ],
+          [
+            0.7,
+            84.95
+          ],
+          [
+            0.75,
+            84.95
+          ],
+          [
+            0.8,
+            84.84
+          ],
+          [
+            0.85,
+            84.72
+          ],
+          [
+            0.9,
+            84.6
+          ],
+          [
+            0.95,
+            84.43
+          ],
+          [
+            1.0,
+            84.29
+          ]
+        ]
+      }
+    },
+    "LP 308px 1-view": {
+      "views": [
+        "g308"
+      ],
+      "val": 84.13,
+      "norm": "centre",
+      "lr": 0.001,
+      "wd": 0.3,
+      "params": 153800,
+      "test": [
+        83.89,
+        0.13
+      ]
+    },
+    "LP 308px 1-view, multi-layer": {
+      "views": [
+        "g308"
+      ],
+      "val": 84.09,
+      "norm": "centre",
+      "lr": 0.0005,
+      "wd": 0.3,
+      "params": 384200,
+      "test": [
+        84.06,
+        0.18
+      ]
+    }
+  }
+}

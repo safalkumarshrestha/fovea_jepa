@@ -1,0 +1,70 @@
+{
+ "args": {
+  "dataset": "food101",
+  "backbone": "dinov2_vits14",
+  "norm": "imagenet",
+  "features": "data/features",
+  "epochs": 10,
+  "design": "prefix+flip+lg.2",
+  "only": null,
+  "chunk": 5,
+  "no_test": false,
+  "out": "data/logs/recheck/confirm_food101.json"
+ },
+ "CFC 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 87.23,
+  "norm": "centre",
+  "lr": 0.0005,
+  "wd": 0.03,
+  "params": 206732,
+  "test": [
+   90.75,
+   0.07
+  ],
+  "exit": {
+   "theta": 1.1762,
+   "oof_acc": 86.14,
+   "oof_cost": 1.348,
+   "test": [
+    90.67,
+    0.07
+   ],
+   "cost": 1.289
+  }
+ },
+ "Transformer 3-view": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 87.87,
+  "norm": "zscore",
+  "lr": 0.0005,
+  "wd": 0.3,
+  "params": 995237,
+  "test": [
+   91.1,
+   0.07
+  ]
+ },
+ "Transformer 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 86.96,
+  "norm": "centre",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 991397,
+  "test": [
+   90.42,
+   0.12
+  ]
+ }
+}

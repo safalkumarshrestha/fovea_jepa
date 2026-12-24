@@ -1,0 +1,121 @@
+{
+ "args": {
+  "dataset": "oxford_pets",
+  "backbone": "dinov2_vits14",
+  "norm": "imagenet",
+  "features": "data/logs/std",
+  "epochs": 30,
+  "design": "prefix+flip+lg.2",
+  "only": null,
+  "chunk": 5,
+  "no_test": false,
+  "out": "data/logs/stdhead/confirm_oxford_pets.json"
+ },
+ "FoveaCascade round 2": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 97.53,
+  "norm": "zscore",
+  "lr": 0.0005,
+  "wd": 0.03,
+  "params": 402098,
+  "test": [
+   94.71,
+   0.22
+  ],
+  "exit": {
+   "theta": 1.5191,
+   "oof_acc": 96.11,
+   "oof_cost": 1.146,
+   "test": [
+    94.58,
+    0.22
+   ],
+   "cost": 1.184
+  }
+ },
+ "CFC 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 96.44,
+  "norm": "zscore",
+  "lr": 0.0005,
+  "wd": 0.3,
+  "params": 108364,
+  "test": [
+   94.99,
+   0.21
+  ],
+  "exit": {
+   "theta": 2.2182,
+   "oof_acc": 95.52,
+   "oof_cost": 1.016,
+   "test": [
+    94.74,
+    0.16
+   ],
+   "cost": 1.021
+  }
+ },
+ "Our head, 308px 1-view": {
+  "views": [
+   "g308"
+  ],
+  "val": 96.16,
+  "norm": "none",
+  "lr": 0.001,
+  "wd": 0.03,
+  "params": 402090,
+  "test": [
+   95.05,
+   0.18
+  ]
+ },
+ "FoveaCascade round 1": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 97.26,
+  "norm": "zscore",
+  "lr": 0.01,
+  "wd": 0.3,
+  "params": 402092,
+  "test": [
+   94.69,
+   0.19
+  ],
+  "exit": {
+   "theta": 2.1276,
+   "oof_acc": 96.2,
+   "oof_cost": 1.155,
+   "test": [
+    94.53,
+    0.2
+   ],
+   "cost": 1.169
+  }
+ },
+ "Transformer 3-view": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 96.16,
+  "norm": "none",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 982885,
+  "test": [
+   94.49,
+   0.14
+  ]
+ }
+}

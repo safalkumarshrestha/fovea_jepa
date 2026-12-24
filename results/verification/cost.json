@@ -1,0 +1,22 @@
+{
+  "dinov2_vits14": {
+    "224px_bs1_ms": 2.736,
+    "308px_bs1_ms": 2.698,
+    "head_bs1_ms": 1.311,
+    "cost_ratio_bs1": 0.986,
+    "224px_bs64_ms": 20.767,
+    "308px_bs64_ms": 38.587,
+    "head_bs64_ms": 1.405,
+    "cost_ratio_bs64": 1.858
+  },
+  "vit_base_patch16_clip_224.openai": {
+    "224px_bs1_ms": 2.321,
+    "304px_bs1_ms": 2.401,
+    "head_bs1_ms": 1.316,
+    "cost_ratio_bs1": 1.034,
+    "224px_bs64_ms": 41.804,
+    "304px_bs64_ms": 77.246,
+    "head_bs64_ms": 1.414,
+    "cost_ratio_bs64": 1.848
+  }
+}
