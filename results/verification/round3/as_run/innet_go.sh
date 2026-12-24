@@ -1,0 +1,5 @@
+# ImageNet, straight after SUN397 with CLIP. The switch data/logs/PAUSE holds back the secondary datasets meanwhile.
+cd ~/fovea_jepa; exec 6> data/logs/.innet.lock; flock -n 6 || exit 0; export XDG_RUNTIME_DIR=/run/user/$(id -u) PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True OMP_NUM_THREADS=2; CAP="systemd-run --user --scope -q -p MemoryMax=11G -p MemorySwapMax=0"; mkdir -p data/logs/innet3
+while ! grep -qE "sun397_clip tune (ok|FAILED)" data/logs/r3all.log; do sleep 10; done; sleep 45; touch data/logs/PAUSE; trap 'rm -f data/logs/PAUSE' EXIT  # its last run has started; the next job of the queue waits
+while ! grep -qE "sun397_clip (final (ok|FAILED)|tune FAILED)" data/logs/r3all.log; do sleep 5; done; while pgrep -f "bash data/logs/probes_rest.sh" >/dev/null; do sleep 10; done  # the whole GPU is needed
+for m in tune final; do ok=1; for n in $(seq 1 12); do echo "imagenet $m try $n $(date -u +%H:%M)"; $CAP .venv/bin/python data/logs/innet3.py $m >> data/logs/innet3/$m.log 2>&1 && { ok=0; break; }; sleep 30; done; [ $ok = 0 ] && echo "imagenet $m ok $(date -u +%H:%M)" || { echo "imagenet $m FAILED"; exit 1; }; done

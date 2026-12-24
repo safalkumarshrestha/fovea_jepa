@@ -52,3 +52,18 @@ Expectation, stated in advance: a tie with the late ensemble in accuracy with al
 
 Changed 2026-12-24 10:18 UTC, before any test score: RESISC45 and SUN397 are trained for 15 epochs instead of 30, for every method, to save time. That is still more steps (2,350 and 1,850 or more) than any dataset in the
 design search (at most 1,500).
+
+## ImageNet protocol (written 2026-12-24 13:31 UTC, before any ImageNet score, training or validation, existed)
+Known at this time: the test scores of DTD and RESISC45 with both backbones. They do not change anything below; the head, the rivals, the grid and the comparisons are the ones fixed above.
+- **Images.** All 1,281,167 training images. They are stored once as the central square, reduced to at most 352 pixels (bicubic, JPEG quality 92), which holds every view used here. The 50,000 validation images are the original
+  files. Both get the same views as everywhere else. The extra compression of the training images is the same for every method.
+- **Methods.** The ten heads of the other datasets, and two linear layers (CLS of one 224px view; CLS and mean patch of three views) trained in the same way. They take the place of the logistic regression, which would not fit in memory.
+- **Tuning.** The same 10 settings for every method. 250 training images per class, two passes, batches of 1024 (488 steps); the setting and the exit threshold come from 20 other training images per class (20,000).
+- **Final runs.** All training images, 10 epochs, batches of 1024 (12,510 steps, about the length DINOv2 uses for its linear probes), AdamW with 10% warm-up and cosine decay, three seeds with their own initialisation and batches.
+- **Test.** One pass over the validation images after the last epoch. No score is computed on them before. The same runs then see ImageNet-V2 (matched frequency), ImageNet-R and ImageNet-A once, without retraining; for -R and -A
+  only the 200 classes they contain can be answered. These three are secondary evidence.
+- **Comparisons.** The three primary comparisons as defined above. This completes the 21 tests of the Holm correction.
+
+Technical notes, no effect on scores: SUN397 with DINOv2 was stopped during tuning at 11:44 UTC and started again from the beginning at 13:21 UTC because its files lay on a slow disk; it had no scores.
+Files are now read from 4 MB pieces with unchanged bytes (`pool.py`). ImageNet runs before the four secondary datasets.
+The analysis of the 21 comparisons (`benchmarks/verification/analyse_round3.py`) was written at 12:30 UTC, when three of the seven pairs were known.
