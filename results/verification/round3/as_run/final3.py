@@ -6,7 +6,7 @@ import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 sys.path[:0] = ["data/logs", "benchmarks/verification"]
-import attend as A, extract_features as E
+import attend as A, extract_features as E, pool
 from fair_compare import PaperCortex
 from improve import policy
 SEEDS = (42, 100, 2026, 7, 1234); HP = [(lr, wd) for lr in (1e-3, 2.5e-3, 5e-3, 1e-2, 2e-2) for wd in (0.03, 0.3)]
@@ -34,11 +34,10 @@ def heads(hi):
     return H
 
 class Pack(Dataset):
-    def __init__(s, ds, split, hi): z = np.load(f"data/pack/{ds}__{split}.npz"); s.off, s.y, s.p, s.hi, s.f = z["off"], z["y"], f"data/pack/{ds}__{split}.bin", hi, None
+    def __init__(s, ds, split, hi): z = np.load(f"data/pack/{ds}__{split}.npz"); s.off, s.y, s.p, s.hi = z["off"], z["y"], f"data/pack/{ds}__{split}.bin", hi; s.end = z["end"] if "end" in z else s.off[1:]
     def __len__(s): return len(s.y)
     def __getitem__(s, i):
-        if s.f is None: s.f = np.memmap(s.p, np.uint8, "r")
-        im = Image.open(io.BytesIO(s.f[s.off[i]:s.off[i + 1]].tobytes())).convert("RGB"); w, h = im.size; q = min(w, h) * 224 / 256  # the views of extract_standard_crop.py
+        im = Image.open(io.BytesIO(pool.read(s.p, s.off[i], s.end[i]))).convert("RGB"); w, h = im.size; q = min(w, h) * 224 / 256  # the views of extract_standard_crop.py
         cut = lambda f, o: torch.from_numpy(np.array(im.resize((o, o), 3, box=((w - q * f) / 2, (h - q * f) / 2, (w + q * f) / 2, (h + q * f) / 2)))).permute(2, 0, 1); return cut(1, 224), cut(.72, 224), cut(1, s.hi), int(s.y[i])
 
 class Tokens:
