@@ -1,0 +1,181 @@
+{
+ "args": {
+  "dataset": "cub200",
+  "backbone": "vit_base_patch16_clip_224.openai",
+  "norm": "clip",
+  "features": "data/features",
+  "epochs": 30,
+  "design": "prefix+flip+lg.2",
+  "only": null,
+  "chunk": 5,
+  "no_test": false,
+  "out": "results/verification/round2/confirm_cub200_clip.json"
+ },
+ "LP 1-view": {
+  "views": [
+   "g224"
+  ],
+  "val": 77.95,
+  "norm": "none",
+  "lr": 0.0005,
+  "wd": 0.3,
+  "params": 307400,
+  "test": [
+   76.82,
+   0.1
+  ]
+ },
+ "Late ensemble 2-view, multi-layer": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 78.28,
+  "norm": "none",
+  "lr": 0.0005,
+  "wd": 0.03,
+  "params": 1536400,
+  "test": [
+   78.24,
+   0.25
+  ]
+ },
+ "Late ensemble 3-view, multi-layer": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 79.46,
+  "norm": "none",
+  "lr": 0.0005,
+  "wd": 0.03,
+  "params": 2304600,
+  "test": [
+   78.57,
+   0.19
+  ]
+ },
+ "Our head, 308px 1-view": {
+  "views": [
+   "g308"
+  ],
+  "val": 79.63,
+  "norm": "none",
+  "lr": 0.0005,
+  "wd": 0.03,
+  "params": 2056141,
+  "test": [
+   76.87,
+   0.36
+  ]
+ },
+ "CFC 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 81.82,
+  "norm": "none",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 717551,
+  "test": [
+   79.89,
+   0.33
+  ],
+  "exit": {
+   "theta": 1.5493,
+   "oof_acc": 78.16,
+   "oof_cost": 1.578,
+   "test": [
+    79.71,
+    0.36
+   ],
+   "cost": 1.548
+  }
+ },
+ "FoveaCascade round 1": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 81.99,
+  "norm": "none",
+  "lr": 0.0005,
+  "wd": 0.3,
+  "params": 2056143,
+  "test": [
+   79.94,
+   0.21
+  ],
+  "exit": {
+   "theta": 1.3895,
+   "oof_acc": 78.09,
+   "oof_cost": 2.313,
+   "test": [
+    79.72,
+    0.2
+   ],
+   "cost": 2.206
+  }
+ },
+ "FoveaCascade round 2": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 82.49,
+  "norm": "none",
+  "lr": 0.0005,
+  "wd": 0.03,
+  "params": 2056149,
+  "test": [
+   80.38,
+   0.25
+  ],
+  "exit": {
+   "theta": 1.2082,
+   "oof_acc": 78.36,
+   "oof_cost": 2.2,
+   "test": [
+    80.25,
+    0.32
+   ],
+   "cost": 2.098
+  }
+ },
+ "Transformer 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 79.12,
+  "norm": "none",
+  "lr": 0.005,
+  "wd": 0.3,
+  "params": 1083080,
+  "test": [
+   78.79,
+   0.14
+  ]
+ },
+ "Transformer 3-view": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 81.48,
+  "norm": "none",
+  "lr": 0.0025,
+  "wd": 0.03,
+  "params": 1086344,
+  "test": [
+   80.54,
+   0.23
+  ]
+ }
+}

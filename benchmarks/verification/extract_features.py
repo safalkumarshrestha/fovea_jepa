@@ -6,6 +6,7 @@ Views (all fed to the backbone at 224x224 unless stated):
   n224  central 0.72x crop taken from the NATIVE image       (a fovea with real extra detail)
   s224  salience-guided crop taken from the NATIVE image     (gaze from g224 patch tokens, no labels)
   g308  global view at 308x308 (304x304 for patch-16 models)  (single view, ~2x tokens: compute-matched to 2 views)
+  *f    mirrored copy of a view, e.g. g224f (training-time augmentation only)
 
 Each view is stored as float16 [N, 1 + 16, D] (CLS + 4x4 pooled patches), plus the CLS tokens of the
 last four blocks when the backbone exposes them.
@@ -39,7 +40,20 @@ def load_split(name, split, root):
         return torch.utils.data.ConcatDataset([F102("train"), F102("val")]) if split == "train" else F102("test")
     if name == "aircraft":
         return torchvision.datasets.FGVCAircraft(root, split="trainval" if split == "train" else "test", annotation_level="variant", download=True)
+    if name in HF:
+        from datasets import load_dataset
+        repo, tr, te = HF[name]
+        return HFImages(load_dataset(repo, split=tr if split == "train" else te))
     raise ValueError(name)
+
+
+HF = {"cub200": ("bentrevett/caltech-ucsd-birds-200-2011", "train", "test"), "cars": ("tanganke/stanford_cars", "train", "test"), "food101": ("ethz/food101", "train", "validation")}
+
+
+class HFImages(Dataset):
+    def __init__(self, hf): self.hf = hf
+    def __len__(self): return len(self.hf)
+    def __getitem__(self, i): row = self.hf[i]; return row["image"], row["label"]
 
 
 class Small(Dataset):
@@ -142,7 +156,7 @@ def main():
     ap.add_argument("--backbone", default="dinov2_vits14")
     ap.add_argument("--norm", default="imagenet", choices=list(NORMS))
     ap.add_argument("--views", nargs="+", default=["g224", "c224", "n224", "s224", "g308"])
-    ap.add_argument("--root", default="data")
+    ap.add_argument("--root", default="data"); ap.add_argument("--splits", nargs="+", default=["train", "test"])
     ap.add_argument("--out", default="data/features")
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--workers", type=int, default=4)
@@ -154,10 +168,10 @@ def main():
     m = load_backbone(a.backbone).to(dev)
     small = a.dataset in ("cifar100", "tiny_imagenet_200")
     amp = torch.autocast("cuda", dtype=torch.float16, enabled=dev.type == "cuda")
-    hi = 512 if not small and any(v in a.views for v in ("n224", "s224", "g308")) else 0
+    hi = 512 if not small and any(v.rstrip("f") in ("n224", "s224", "g308") for v in a.views) else 0
     tag = f"{a.dataset}__{a.backbone}__{a.norm}"
     os.makedirs(a.out, exist_ok=True)
-    for split in ("train", "test"):
+    for split in a.splits:
         base = load_split(a.dataset, split, a.root)
         ds = Small(base) if small else Views(base, hi)
         N = len(ds)
@@ -175,7 +189,8 @@ def main():
             mg = int(H * (1 - FOVEA) / 2)
             full = lambda v: torch.full((b,), v, device=dev)
             g_cls = g_pat = None
-            for v in a.views:
+            for name in a.views:
+                v = name.rstrip("f")
                 if v == "g224":
                     x = F.interpolate(lo_img, size=224, mode="bicubic", align_corners=False)
                 elif v == "c224":
@@ -186,15 +201,16 @@ def main():
                     x = crop_resize(hi_img, *salience_boxes(g_cls, g_pat), 224)
                 elif v == "g308":
                     x = F.interpolate(hi_img, size=308 if a.backbone.startswith("dinov2") else 304, mode="bicubic", align_corners=False, antialias=True)
+                if name != v: x = x.flip(-1)
                 with amp:
                     cls, pat, cls4 = encode(m, (x - mean) / std)
                 cls, pat = cls.float(), pat.float()
                 if n == 0 and split == "train" and dev.type == "cuda":  # half precision must match full precision
                     ref = encode(m, (x - mean) / std)[0]
-                    print(f"{tag} {v}: min cosine(fp16, fp32) = {F.cosine_similarity(cls, ref).min().item():.6f}", flush=True)
-                if v == "g224":  # must come first: s224 uses it to choose the gaze
+                    print(f"{tag} {name}: min cosine(fp16, fp32) = {F.cosine_similarity(cls, ref).min().item():.6f}", flush=True)
+                if name == "g224":  # must come first: s224 uses it to choose the gaze
                     g_cls, g_pat = cls, pat
-                for key, val in ((v, pool(cls, pat)), (f"{v}_cls4", cls4)):
+                for key, val in ((name, pool(cls, pat)), (f"{name}_cls4", cls4)):
                     if val is None:
                         continue
                     if key not in store:

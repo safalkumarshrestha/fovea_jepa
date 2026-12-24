@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fovea-jepa"
-version = "1.1.0"
+version = "1.2.0"
 description = "Periphery-First Conditional Foveation with Online Cortical Mean Adaptation for Ultra-Compact Multi-Glimpse Vision Transformer Fusion"
 readme = "README.md"
 license = {text = "MIT"}
