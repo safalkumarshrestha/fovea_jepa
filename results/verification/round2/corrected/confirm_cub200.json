@@ -1,0 +1,70 @@
+{
+ "args": {
+  "dataset": "cub200",
+  "backbone": "dinov2_vits14",
+  "norm": "imagenet",
+  "features": "data/features",
+  "epochs": 30,
+  "design": "prefix+flip+lg.2",
+  "only": null,
+  "chunk": 5,
+  "no_test": false,
+  "out": "data/logs/recheck/confirm_cub200.json"
+ },
+ "CFC 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 87.71,
+  "norm": "centre",
+  "lr": 0.0005,
+  "wd": 0.03,
+  "params": 358895,
+  "test": [
+   87.31,
+   0.12
+  ],
+  "exit": {
+   "theta": 1.8174,
+   "oof_acc": 86.02,
+   "oof_cost": 1.308,
+   "test": [
+    87.04,
+    0.09
+   ],
+   "cost": 1.274
+  }
+ },
+ "Transformer 3-view": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 86.7,
+  "norm": "none",
+  "lr": 0.001,
+  "wd": 0.03,
+  "params": 1014344,
+  "test": [
+   86.76,
+   0.28
+  ]
+ },
+ "Transformer 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 86.7,
+  "norm": "zscore",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 1010504,
+  "test": [
+   86.28,
+   0.27
+  ]
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "args": {
+  "dataset": "cars",
+  "backbone": "vit_base_patch16_clip_224.openai",
+  "norm": "clip",
+  "features": "data/features",
+  "epochs": 30,
+  "design": "prefix+flip+lg.2",
+  "only": null,
+  "chunk": 5,
+  "no_test": false,
+  "out": "data/logs/recheck/confirm_cars_clip.json"
+ },
+ "CFC 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 89.51,
+  "norm": "none",
+  "lr": 0.0025,
+  "wd": 0.03,
+  "params": 705259,
+  "test": [
+   88.44,
+   0.22
+  ],
+  "exit": {
+   "theta": 1.4029,
+   "oof_acc": 87.5,
+   "oof_cost": 1.481,
+   "test": [
+    88.43,
+    0.23
+   ],
+   "cost": 1.443
+  }
+ },
+ "Transformer 3-view": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 88.69,
+  "norm": "centre",
+  "lr": 0.001,
+  "wd": 0.3,
+  "params": 1087300,
+  "test": [
+   88.79,
+   0.1
+  ]
+ },
+ "Transformer 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 88.56,
+  "norm": "none",
+  "lr": 0.0025,
+  "wd": 0.03,
+  "params": 1083460,
+  "test": [
+   87.97,
+   0.11
+  ]
+ }
+}

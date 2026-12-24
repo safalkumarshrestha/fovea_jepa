@@ -3,8 +3,10 @@ validation split, 5 seeds on the full training set, one test evaluation. Exit th
 import argparse, json, os, time
 import numpy as np
 import torch
-from fair_compare import CLASSES, LRS, SEEDS, WDS, LateEnsemble, Probe, SharedEvidence, Transformer2, fit, load, logits, standardise
-from improve import HI, Cortex, Flip, Staged, candidates, policy, staged
+import torch.nn as nn
+from torch.func import functional_call, vmap
+from fair_compare import CLASSES, LRS, SEEDS, WDS, LateEnsemble, PaperCortex, Probe, SharedEvidence, Transformer2, fit, load, logits, standardise
+from improve import HI, Flip, Staged, candidates
 
 CLASSES.update(cub200=200, cars=196, food101=101)
 G3, G2 = ["g224", "c224", "g308"], ["g224", "c224"]
@@ -12,6 +14,23 @@ G3, G2 = ["g224", "c224", "g308"], ["g224", "c224"]
 
 class FlipF(Flip):
     def forward(s, x): return s.m(x[:, :s.V])
+
+
+class OriginalExit(PaperCortex):
+    """The original head with the exit of the released code: entropy from the auxiliary logits, answer from the one-view forward pass."""
+    def stages(s, x):
+        o, l0, _ = s.parts(x); return torch.stack([s.h(s.res(s.g(x[:, 0]))), o], 1), torch.stack([l0, o], 1)
+
+
+@torch.no_grad()
+def staged(base, P, X, y, bs=1000):
+    """Correctness and entropy after every stage, each [K, N, S]."""
+    own = isinstance(base.m, OriginalExit)
+    class W(nn.Module):
+        def __init__(s): super().__init__(); s.m = base
+        def forward(s, x): o, q = s.m.stages(x); p = (q if own else o).log_softmax(-1); return o.argmax(-1), -(p.exp() * p).sum(-1)
+    w = W(); f = vmap(lambda p, x: functional_call(w, {f"m.{k}": v for k, v in p.items()}, (x,)), in_dims=(0, None)); out = [f(P, X[i:i + bs].float()) for i in range(0, len(X), bs)]
+    return torch.cat([o[0] for o in out], 1) == y.view(1, -1, 1), torch.cat([o[1] for o in out], 1)
 
 
 def methods(design):
@@ -24,11 +43,11 @@ def methods(design):
         "Late ensemble 2-view, multi-layer": (w(lambda D, C: LateEnsemble(D, C, 2, "multi"), 2), G2, None),
         "Late ensemble 3-view, multi-layer": (w(lambda D, C: LateEnsemble(D, C, 3, "multi"), 3), G3, None),
         "Our head, 308px 1-view": (w(lambda D, C: SharedEvidence(D, C, 1, feat="multi", sal=True, r=64), 1), ["g308"], None),
-        "CFC 2-view": (w(lambda D, C: Cortex(D, C, 2), 2), G2, [0, 1]),
+        "CFC 2-view": (w(lambda D, C: OriginalExit(D, C, 2), 2), G2, [0, 1]),
         "FoveaCascade round 1": (w(lambda D, C: Staged(D, C), 3), G3, [0, 2]),
         "FoveaCascade round 2": (locked, G3, [0, 1, 2]),
-        "Transformer 2-view": (w(lambda D, C: Transformer2(D, C, 2), 2), G2, None),
-        "Transformer 3-view": (w(lambda D, C: Transformer2(D, C, 3), 3), G3, None)}
+        "Transformer 2-view": (w(lambda D, C: Transformer2(D, C, 2, tokens=20), 2), G2, None),
+        "Transformer 3-view": (w(lambda D, C: Transformer2(D, C, 3, tokens=20), 3), G3, None)}
 
 
 def choose(ok, H, cost, use, tol=0.1):
@@ -56,7 +75,8 @@ def main():
         i = (y.cpu() == c).nonzero().flatten(); i = i[torch.randperm(len(i), generator=g)]; val[i[:max(1, len(i) // 10)]] = True; fold[i] = torch.arange(len(i)) % 5
     iv, it, al, fold = val.nonzero().flatten().to(dev), (~val).nonzero().flatten().to(dev), torch.arange(n, device=dev), fold.to(dev)
     npz = a.out.replace(".json", ".npz"); res, cor = (json.load(open(a.out)), dict(np.load(npz))) if os.path.exists(a.out) and os.path.exists(npz) else ({"args": vars(a)}, {})
-    if res["args"]["design"] != a.design: raise SystemExit("the design is locked to " + res["args"]["design"])
+    bad = [k for k in ("dataset", "backbone", "norm", "epochs", "design", "chunk", "no_test") if res["args"].get(k) != getattr(a, k)]
+    if bad: raise SystemExit(f"{a.out} was made with other settings: {bad}")
     for name, (mk0, views, use) in methods(a.design).items():
         if name in res or (a.only and name not in a.only): continue
         t0 = time.time(); V, best = len(views), None; ck, eb = (a.chunk, 200) if "Transformer" in name else (0, 1000); cost = [1, 2, 2 + HI[a.backbone]]

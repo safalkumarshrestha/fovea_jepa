@@ -1,5 +1,5 @@
 """Build every table, number and figure in the paper from the saved result files (nothing is typed by hand)."""
-import argparse, json, os
+import argparse, json, os, re
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -23,9 +23,11 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8, "axes.edgecol
 
 
 def boot(a, b, B=100000, seed=12345):
-    """Image-clustered paired bootstrap. Per-image differences take few distinct values, so resampling images is a multinomial draw over them."""
+    """Paired bootstrap over test images, plus the variation between training seeds (normal, from the spread of the per-seed accuracies).
+    Per-image differences take few distinct values, so resampling images is a multinomial draw over them."""
+    noise = sum(x.astype(float).mean(1).var(ddof=1) / len(x) for x in (a, b) if len(x) > 1) ** 0.5 * 100
     d = (a.astype(float) - b.astype(float)).mean(0); rng = np.random.default_rng(seed); N = len(d)
-    v, n = np.unique(np.round(d, 6), return_counts=True); s = rng.multinomial(N, n / N, size=B) @ v / N * 100
+    v, n = np.unique(np.round(d, 6), return_counts=True); s = rng.multinomial(N, n / N, size=B) @ v / N * 100 + rng.normal(0, noise, B)
     return d.mean() * 100, np.percentile(s, 2.5), np.percentile(s, 97.5), max(2 / B, min(1, 2 * min((s <= 0).mean(), (s >= 0).mean())))
 
 
@@ -35,7 +37,8 @@ def holm(ps):
     return out
 
 
-pv = lambda p, floor=2e-5: "$<$0.00002" if p <= floor else (f"{p:.4f}" if p < 0.01 else f"{p:.3f}")
+minus = lambda t: re.sub(r"(?<=[ \[{])-(?=\d)", "$-$", t)  # a real minus sign instead of a hyphen
+pv = lambda p, floor=2e-5: "$<$0.00002" if p <= floor else "$<$0.0001" if p < 1e-4 else (f"{p:.4f}" if p < 0.01 else f"{p:.3f}")
 pm = lambda t: f"{t[0]:.2f}{{\\scriptsize$\\pm${t[1]:.2f}}}"
 
 
@@ -102,7 +105,7 @@ def main():
         mac[f"D{kind}{k}"], mac[f"P{kind}{k}"] = f"{d:+.2f}", pv(q, 0)
         if kind == "strongest" and r == PAPER: mac[f"Doriginal{k}"], mac[f"Poriginal{k}"] = f"{d:+.2f}", pv(q, 0)
         if kind == "strongest": mac[f"Best{k}"] = SHOW.get(r, r)
-    open(T + "significance.tex", "w").write("\n".join(L)); json.dump([dict(zip(("set", "kind", "baseline", "diff", "lo", "hi", "p"), t), p_holm=float(q)) for t, q in zip(tests, adj)], open(R + "significance.json", "w"), indent=2, default=float)
+    open(T + "significance.tex", "w").write(minus("\n".join(L))); json.dump([dict(zip(("set", "kind", "baseline", "diff", "lo", "hi", "p"), t), p_holm=float(q)) for t, q in zip(tests, adj)], open(R + "significance.json", "w"), indent=2, default=float)
     if "aircraft" in keys: d, lo, hi, p = boot(cor["aircraft"]["Transformer 2-view"], cor["aircraft"][PAPER]); mac.update(TrCfcD=f"{d:+.2f}", TrCfcLo=f"{lo:+.2f}", TrCfcHi=f"{hi:+.2f}", TrCfcP=pv(p)); print("Transformer 2-view minus CFC, Aircraft:", d, lo, hi, p)
     fig, axs = plt.subplots(1, 3, figsize=(7.1, 2.0), sharey=True); ys = {k: i for i, k in enumerate(keys[::-1])}
     for ax, (kind, title) in zip(axs, (("original", "vs. original method"), ("strongest", "vs. strongest baseline"), ("hires", "vs. our head, 308px view"))):
@@ -134,7 +137,7 @@ def main():
     for ax in axs[len(show):]: ax.axis("off")
     axs[len(show)].legend(h, l, loc="center", frameon=False, fontsize=8, labelspacing=0.9); fig.tight_layout(pad=0.4, w_pad=1.0, h_pad=1.0); fig.savefig(G + "tradeoff.pdf"); fig.savefig(G + "tradeoff.png", dpi=200); plt.close(fig)
     for k in keys: mac[f"Acc{k}"], mac[f"Orig{k}"], mac[f"Hi{k}"], mac[f"BestAcc{k}"] = (f"{res[k][r]['test'][0]:.2f}" for r in (CAS, PAPER, HI, max((r for r in base if r in res[k]), key=lambda r: res[k][r]["test"][0])))
-    open(T + "macros.tex", "w").write("\n".join(f"\\newcommand{{\\{m}}}{{{v}}}" for m, v in mac.items()) + "\n"); print(open(T + "significance.tex").read()); print(open(T + "exit.tex").read()); print(open(T + "decomposition.tex").read())
+    open(T + "macros.tex", "w").write(minus("\n".join(f"\\newcommand{{\\{m}}}{{{v}}}" for m, v in mac.items()) + "\n")); print(open(T + "significance.tex").read()); print(open(T + "exit.tex").read()); print(open(T + "decomposition.tex").read())
 
 
 if __name__ == "__main__":

@@ -61,15 +61,15 @@ class LateEnsemble(nn.Module):
 
 
 class Transformer2(nn.Module):
-    """Two-layer attention head over all tokens of all views."""
-    def __init__(s, D, C, V, d=192, h=4):
-        super().__init__()
-        s.inp = nn.Linear(D, d); s.pos = nn.Parameter(torch.randn(1, V * 17 + 1, d) * 0.02); s.h = h
+    """Two-layer attention head over the tokens of all views. tokens=17: last-block CLS and patches (first study); tokens=20: also the three intermediate-layer CLS tokens."""
+    def __init__(s, D, C, V, d=192, h=4, tokens=17):
+        super().__init__(); s.tokens = tokens
+        s.inp = nn.Linear(D, d); s.pos = nn.Parameter(torch.randn(1, V * tokens + 1, d) * 0.02); s.h = h
         s.qkv = nn.ModuleList(nn.Linear(d, 3 * d) for _ in range(2)); s.o = nn.ModuleList(nn.Linear(d, d) for _ in range(2))
         s.mlp = nn.ModuleList(nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d)) for _ in range(2))
         s.n = nn.ModuleList(nn.LayerNorm(d) for _ in range(5)); s.drop = nn.Dropout(0.2); s.fc = nn.Linear(d, C)
     def forward(s, x):
-        x = s.inp(s.drop(x[:, :, :17].flatten(1, 2)))
+        x = s.inp(s.drop(x[:, :, :s.tokens].flatten(1, 2)))
         x = torch.cat([x.mean(1, keepdim=True), x], 1) + s.pos
         B, N, d = x.shape
         for i in range(2):
@@ -288,7 +288,8 @@ def logits(base, P, X, bs=1000):
 
 @torch.no_grad()
 def exits(base, P, X, bs=1000):
-    """Two-view models: predictions of the full model, of the first-view branch, and the first-view entropy. Each [K, N]."""
+    """Two-view models: predictions of the full model, of the first-view branch, and the first-view entropy. Each [K, N].
+    For the original head this answers exited images with its auxiliary logits. The released code uses its one-view forward pass instead; confirm.py does the same (difference: at most 0.03 points)."""
     class Parts(nn.Module):
         def __init__(s): super().__init__(); s.m = base
         def forward(s, x):
@@ -348,7 +349,8 @@ def main():
     iv, it = val.nonzero().flatten().to(dev), (~val).nonzero().flatten().to(dev); allidx = torch.arange(len(ytr), device=dev)
     res, corr, npz = {}, {}, a.out.replace(".json", ".npz")
     if os.path.exists(a.out) and os.path.exists(npz):  # resume: finished methods are kept
-        res = json.load(open(a.out))["results"]; corr = dict(np.load(npz))
+        old = json.load(open(a.out)); res, corr = old["results"], dict(np.load(npz)); bad = [k for k in ("dataset", "backbone", "norm", "epochs", "fovea") if old["args"].get(k) != getattr(a, k)]
+        if bad: raise SystemExit(f"{a.out} was made with other settings: {bad}")
     todo = methods(a.fovea)
     if a.only: todo = {k: v for k, v in todo.items() if k in a.only or ("ours" in a.only and "Ours" in k) or ("baselines" in a.only and "Ours" not in k and "3-view" not in k) or ("baselines3" in a.only and "3-view" in k)}
     for name, (make, views) in todo.items():

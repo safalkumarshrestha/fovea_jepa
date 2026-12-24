@@ -5,10 +5,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from make_paper_assets import AQUA, BLUE, MUTED, ORANGE, boot, pm, pv
-from analyse_round2 import CFC, HI, NEW, OLD, PAIRS, R, at_cost
+from analyse_round2 import CFC, HI, NEW, OLD, PAIRS, R, at_cost, results
 
-SHOW = {"LP 1-view": "LP 1-view", "Late ensemble 2-view, multi-layer": "Late ensemble 2-view, multi-layer", "Late ensemble 3-view, multi-layer": "Late ensemble 3-view, multi-layer", "Transformer 2-view": "Transformer 2-view",
-        "Transformer 3-view": "Transformer 3-view", CFC: "CompactFoveationCortex 2-view", "Our head, 308px 1-view": "Our head, 308px view", OLD: "FoveaCascade", NEW: "FoveaCascade-S"}
+SHOW = {"LP 1-view": "LP 1-view", "Late ensemble 2-view, multi-layer": "Late ensemble 2-view, multi-layer", "Late ensemble 3-view, multi-layer": "Late ensemble 3-view, multi-layer", "Transformer 2-view, last-layer tokens": "Transformer 2-view, last-layer tokens",
+        "Transformer 3-view, last-layer tokens": "Transformer 3-view, last-layer tokens", "Transformer 2-view": "Transformer 2-view, all tokens", "Transformer 3-view": "Transformer 3-view, all tokens", CFC: "CompactFoveationCortex 2-view", "Our head, 308px 1-view": "Our head, 308px view", OLD: "FoveaCascade", NEW: "FoveaCascade-S"}
 
 
 def main():
@@ -16,8 +16,8 @@ def main():
     J, Z = {}, {}
     for k, _, _ in PAIRS:
         p = f"{R}confirm_{k}.json"
-        if os.path.exists(p) and all(m in json.load(open(p)) for m in SHOW): J[k], Z[k] = json.load(open(p)), dict(np.load(p.replace(".json", ".npz")))
-        elif not a.draft: raise SystemExit("incomplete: " + k)
+        if os.path.exists(p): J[k], Z[k] = results(k)
+        if not a.draft and not all(m in J.get(k, {}) for m in SHOW): raise SystemExit("incomplete: " + k)
     keys = [k for k, _, _ in PAIRS if k in J]; nm = {k: (d, b) for k, d, b in PAIRS}; L = []; mac = {}
     md = ["| Method | " + " | ".join(f"{nm[k][0]} ({nm[k][1]})" for k in keys) + " |", "| :--- |" + " ---: |" * len(keys)]
     best = {k: max(J[k][m]["test"][0] for m in SHOW) for k in keys}
@@ -48,7 +48,7 @@ def main():
         for m, use, col, lb in ((CFC, [0, 1], AQUA, "Original head"), (OLD, [0, 2], ORANGE, "FoveaCascade"), (NEW, [0, 1, 2], BLUE, "FoveaCascade-S")):
             g = np.linspace(1, cost[use[-1]], 25); pts = [at_cost(Z[k], m, use, cost, c) for c in g]; ax.plot([p[1] for p in pts], [p[0].mean() * 100 for p in pts], color=col, lw=1.8, solid_capstyle="round", label=lb)
             e = J[k][m]["exit"]; ax.plot(e["cost"], e["test"][0], "o", color=col, ms=5.5, mec="white", mew=1, zorder=5)
-        ax.plot(cost[2], J[k]["Transformer 3-view"]["test"][0], "D", color=MUTED, ms=5.5, mec="white", mew=1, label="Transformer, 3 views", zorder=4)
+        ax.plot(cost[2], max(J[k][m]["test"][0] for m in SHOW if m.startswith("Transformer 3-view")), "D", color=MUTED, ms=5.5, mec="white", mew=1, label="Best transformer, 3 views", zorder=4)
         ax.set_title(f"{nm[k][0]}\n({nm[k][1]})", loc="left", fontsize=8); ax.tick_params(length=0, labelsize=7); ax.set_xlim(0.85, 4.1); ax.set_xticks([1, 2, 3, 4])
         if i == 0: ax.set_ylabel("Test accuracy (%)")
         if i == len(keys) // 2: ax.set_xlabel("Average backbone cost (1 = one 224px view)")

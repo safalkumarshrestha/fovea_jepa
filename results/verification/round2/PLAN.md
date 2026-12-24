@@ -29,3 +29,16 @@ prefix+flip+lg.2, chosen by the rule above from the complete search. Locked 2026
 - On Food-101 the three-view transformer ran out of GPU memory while being scored. It was rerun with smaller scoring batches (200 images), which does not change the method.
   No other method was rerun.
 - `analyse_round2.py` was written before any confirmation result and was not changed afterwards. `round2_assets.py` (tables, figure) was written later and only formats results.
+
+## Corrections (2026-12-24, after all test scores were known)
+A review of the code after publication found the following. The plan above is unchanged.
+- **Transformers.** The transformer baselines did not receive the three intermediate-block CLS tokens that the other methods use, although the paper said "all tokens". They were rerun with all 20 tokens
+  per view under the same protocol (`corrected/`). The new runs are better on some pairs and worse on others. The first runs are kept under the name "last-layer tokens", and the strongest baseline is
+  picked from both.
+- **Exit of the original head.** Exited images were answered with its auxiliary logits; the released code uses its one-view forward pass. It was rerun with the released behaviour (`corrected/`).
+  Accuracy at the exit changes by at most 0.03 points.
+- **Statistics.** The planned bootstrap resampled test images only and ignored the variation between training seeds. The corrected one includes it. The gain over the original head on CUB-200 with DINOv2
+  is then no longer significant: three of five pairs, not four. The result of the planned analysis is kept in `analysis_as_planned.json`.
+- **Resuming.** `confirm.py` and `fair_compare.py` now refuse to continue a result file made with other settings. The released files were checked and were not affected.
+- **Images and probes.** All views were made by squashing the photograph to a square, and the one-view linear probe was not trained to convergence. See `../cropping/` for the check with standard
+  cropping, which removes the advantage of FoveaCascade-S on CUB-200 and Pets.

@@ -1,0 +1,121 @@
+{
+ "args": {
+  "dataset": "cars",
+  "backbone": "dinov2_vits14",
+  "norm": "imagenet",
+  "features": "data/logs/std",
+  "epochs": 30,
+  "design": "prefix+flip+lg.2",
+  "only": null,
+  "chunk": 5,
+  "no_test": false,
+  "out": "data/logs/stdhead/confirm_cars.json"
+ },
+ "FoveaCascade round 2": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 85.29,
+  "norm": "centre",
+  "lr": 0.0025,
+  "wd": 0.03,
+  "params": 1012817,
+  "test": [
+   86.0,
+   0.28
+  ],
+  "exit": {
+   "theta": 1.5946,
+   "oof_acc": 83.51,
+   "oof_cost": 2.033,
+   "test": [
+    85.65,
+    0.35
+   ],
+   "cost": 1.861
+  }
+ },
+ "CFC 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 82.43,
+  "norm": "centre",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 352747,
+  "test": [
+   84.01,
+   0.37
+  ],
+  "exit": {
+   "theta": 2.1277,
+   "oof_acc": 82.08,
+   "oof_cost": 1.343,
+   "test": [
+    83.7,
+    0.3
+   ],
+   "cost": 1.306
+  }
+ },
+ "Our head, 308px 1-view": {
+  "views": [
+   "g308"
+  ],
+  "val": 84.33,
+  "norm": "centre",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 1012809,
+  "test": [
+   85.02,
+   0.25
+  ]
+ },
+ "FoveaCascade round 1": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 85.83,
+  "norm": "none",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 1012811,
+  "test": [
+   85.71,
+   0.22
+  ],
+  "exit": {
+   "theta": 1.6215,
+   "oof_acc": 83.31,
+   "oof_cost": 2.241,
+   "test": [
+    85.49,
+    0.17
+   ],
+   "cost": 2.071
+  }
+ },
+ "Transformer 3-view": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 83.92,
+  "norm": "zscore",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 1013572,
+  "test": [
+   84.06,
+   0.43
+  ]
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "args": {
+  "dataset": "cars",
+  "backbone": "dinov2_vits14",
+  "norm": "imagenet",
+  "features": "data/features",
+  "epochs": 30,
+  "design": "prefix+flip+lg.2",
+  "only": null,
+  "chunk": 5,
+  "no_test": false,
+  "out": "data/logs/recheck/confirm_cars.json"
+ },
+ "CFC 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 83.11,
+  "norm": "centre",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 352747,
+  "test": [
+   85.0,
+   0.19
+  ],
+  "exit": {
+   "theta": 1.401,
+   "oof_acc": 83.44,
+   "oof_cost": 1.58,
+   "test": [
+    84.93,
+    0.22
+   ],
+   "cost": 1.535
+  }
+ },
+ "Transformer 3-view": {
+  "views": [
+   "g224",
+   "c224",
+   "g308"
+  ],
+  "val": 84.47,
+  "norm": "none",
+  "lr": 0.001,
+  "wd": 0.03,
+  "params": 1013572,
+  "test": [
+   85.47,
+   0.29
+  ]
+ },
+ "Transformer 2-view": {
+  "views": [
+   "g224",
+   "c224"
+  ],
+  "val": 84.2,
+  "norm": "none",
+  "lr": 0.0025,
+  "wd": 0.3,
+  "params": 1009732,
+  "test": [
+   85.33,
+   0.4
+  ]
+ }
+}
