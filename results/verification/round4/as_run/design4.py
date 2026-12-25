@@ -8,7 +8,8 @@ HP = [(lr, wd) for lr in (1e-3, 2.5e-3, 5e-3, 1e-2) for wd in (0.03, 0.3)]; WIDE
 
 GROUPS = [("rival late m64", "current", "private", "private + verify", "private + own"), ("separate", "private + mix", "separate + verify", "shared + verify"),  # round 4
           ("grid light", "grid heads"), ("grid full", "late x3"), ("grid light equal", "grid full equal"),  # round 4b
-          ("rival late m64", "current"), ("grid light",), ("grid full",)]  # round 4c, with --wide
+          ("rival late m64", "current"), ("grid light",), ("grid full",),  # round 4c, with --wide
+          ("rival late m64", "current", "grid light"), ("grid full equal", "late x3")]  # second split: winner, current head, rival, and the two controls
 
 def heads(hi):
     H = {n: X.heads(hi)[o] for n, o in (("rival late m64", "attn late ensemble m64"), ("current", "new m32 last"))}; a = [1, 2, 2 + hi]

@@ -3,7 +3,7 @@ C is chosen on the same stratified 10% validation split as every other method, t
 Example: python benchmarks/verification/logistic_probe.py cub200 cars --features data/standard --out results/verification/cropping/probes"""
 import argparse, json, os, sys, time
 import numpy as np, torch, torch.nn.functional as F
-ap = argparse.ArgumentParser(); ap.add_argument("sets", nargs="+", help="dataset names; add _clip for the CLIP features"); ap.add_argument("--out", default="logistic_probe"); ap.add_argument("--features", default="data/features"); ap.add_argument("--only", nargs="*"); a = ap.parse_args(); dev = "cuda"
+ap = argparse.ArgumentParser(); ap.add_argument("sets", nargs="+", help="dataset names; add _clip for the CLIP features"); ap.add_argument("--out", default="logistic_probe"); ap.add_argument("--features", default="data/features"); ap.add_argument("--only", nargs="*"); ap.add_argument("--plain", default="-", help="probes whose name starts with this are trained without the mirrored copies (memory)"); a = ap.parse_args(); dev = "cuda"
 try: open("/proc/self/oom_score_adj", "w").write("1000")
 except OSError: pass
 DINO, CLIP = "dinov2_vits14__imagenet", "vit_base_patch16_clip_224.openai__clip"; CS = [10 ** e for e in np.linspace(-2, 5, 15)]
@@ -28,7 +28,7 @@ for s in a.sets:
     val = val.to(dev); R, cor = {}, {}; G3 = ["g224", "c224", "g308"]; mirrored = os.path.exists(f"{tag}train__g224f.npy")
     for name, views, kind, fl in (("1-view CLS", ["g224"], "cls", False), ("1-view CLS, mirrored", ["g224"], "cls", True), ("308px CLS+patch", ["g308"], "clsp", True), ("308px multi-layer", ["g308"], "multi", True), ("3-view CLS+patch", G3, "clsp", True), ("3-view multi-layer", G3, "multi", True)):
         if (name == "1-view CLS, mirrored" and not mirrored) or (a.only and name not in a.only): continue
-        t0 = time.time(); fl = fl and mirrored; X = feats(tag, "train", views, kind); Xf = feats(tag, "train", [v + "f" for v in views], kind) if fl else None
+        t0 = time.time(); fl = fl and mirrored and not name.startswith(a.plain); X = feats(tag, "train", views, kind); Xf = feats(tag, "train", [v + "f" for v in views], kind) if fl else None
         cat = lambda m: (torch.cat([X[m], Xf[m]]), torch.cat([y[m], y[m]])) if fl else (X[m], y[m])
         A, b = cat(~val); W, best, acc = None, (-1,), []
         for C in CS:

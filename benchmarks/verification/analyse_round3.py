@@ -9,6 +9,7 @@ NEW, OLD, ORIGINAL = "new m32 last", "FoveaCascade-S", "CFC 2-view"  # everythin
 PAIRS = ["dtd_dinov2", "resisc45_dinov2", "sun397_dinov2", "imagenet_dinov2", "dtd_clip", "resisc45_clip", "sun397_clip"]
 USED = ["cub200_dinov2", "cars_dinov2", "aircraft_dinov2", "oxford_pets_dinov2"]
 LATE = ("attn late ensemble m32", "attn late ensemble m64")
+PROBES = ["logistic " + n for n in ("1-view CLS", "1-view CLS, mirrored", "308px CLS+patch", "308px multi-layer", "3-view CLS+patch", "3-view multi-layer")]  # planned on every pair except ImageNet and the four datasets used before
 
 def at_budget(ok, H, cost, b, steps=40):
     """Answers with one shared entropy threshold per seed, moved until the average cost is just not above b. Uses the entropies of the test images, not their labels."""
@@ -37,7 +38,7 @@ def load(d, pair):
     return M, hi
 
 def compare(M, hi):
-    acc = {n: m[0][:, :, -1].mean() * 100 for n, m in M.items()}; last = lambda n: M[n][0][:, :, -1]; rivals = [n for n in M if n not in (NEW, OLD, ORIGINAL)]; assert len({m[0].shape[1] for m in M.values()}) == 1
+    acc = {n: m[0][:, :, -1].mean() * 100 for n, m in M.items()}; last = lambda n: M[n][0][:, :, -1]; rivals = [n for n in M if n not in (NEW, OLD, ORIGINAL) and not n.startswith("grid ") and n != "late x3"]; assert len({m[0].shape[1] for m in M.values()}) == 1
     best = max(rivals, key=acc.get); one = max((n for n in rivals if len(M[n][2]) == 1 and M[n][2][0] <= hi + 1e-9), key=acc.get); cheap, c = at_budget(*M[NEW][:3], hi); t = lambda a, b: dict(zip(("diff", "lo", "hi", "p"), map(float, boot(a, b))))
     P = {"vs previous design, all views": t(last(NEW), last(OLD)), "vs strongest rival, all views": t(last(NEW), last(best)) | {"rival": best}, "vs best one-view rival, at its cost": t(cheap, last(one)) | {"rival": one, "cost": c, "accuracy": cheap.mean() * 100}}; S = {"vs original head": t(last(NEW), last(ORIGINAL))}
     for l in LATE: a, cl = at_budget(*M[l][:3], hi); S[f"vs {l}, both at cost {hi}"] = t(cheap, a) | {"cost": cl, "accuracy": a.mean() * 100}; S[f"vs {l}, all views"] = t(last(NEW), last(l))
@@ -47,8 +48,9 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--dir", default="results/verification/round3"); ap.add_argument("--out"); a = ap.parse_args(); R, missing = {}, []
     for k in PAIRS + USED:
         if os.path.exists(f"{a.dir}/" + ("imagenet.npz" if k.startswith("imagenet") else f"final_{k}.npz")): R[k] = compare(*load(a.dir, k))
-        else: missing.append(k)
-    T = [(k, n) for k in PAIRS if k in R for n in R[k]["primary"]]; full = not [k for k in missing if k in PAIRS]
+        else: missing.append(k); continue
+        if k in PAIRS and not k.startswith("imagenet"): missing += [f"{k}: {n}" for n in PROBES if n not in R[k]["accuracy"]]  # a missing rival could be the strongest one
+    T = [(k, n) for k in PAIRS if k in R for n in R[k]["primary"]]; full = not [k for k in missing if k.split(":")[0] in PAIRS]
     for (k, n), h in zip(T, holm([R[k]["primary"][n]["p"] for k, n in T])): R[k]["primary"][n]["holm" if full else "holm so far"] = float(h)
     json.dump({"complete": full, "missing": missing, "pairs": R}, open(a.out or f"{a.dir}/analysis.json", "w"), indent=1)
     for k, r in R.items():
